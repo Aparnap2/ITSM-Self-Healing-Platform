@@ -73,6 +73,7 @@ ports; adapters implement ports; composition root wires.
 
 ## 7. Known limitations
 
-- Pivot in progress; ITSM-centric code remains and requires redesign.
+- Pivot complete; ITSM-centric code preserved for backward compatibility;
+  future redesign tracked separately.
 - Compliance output is evidence, not certification.
 - LocalStack optional pending license verification.
