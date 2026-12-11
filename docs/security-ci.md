@@ -12,9 +12,9 @@ prove, and — deliberately — what it cannot. It is a companion to
 | Static typing | `typecheck` | mypy `--strict` | Non-zero exit |
 | Secret scanning | `secret-scan` | gitleaks | Any finding |
 | Workflow security | `workflow-security` | zizmor (pinned action) | Findings at/above medium severity + high confidence (`advanced-security: false` makes findings fail the job) |
-| Dependency vulnerability audit | `supply-chain` | pip-audit | Any known vulnerability in the locked manifest |
+| Dependency vulnerability audit | `supply-chain` | pip-audit | Any known vulnerability that has a published fix, plus an explicit dated allowlist for advisories with no fix (see below) |
 | SAST | `supply-chain` | Bandit (`make sast`) | Any finding |
-| Dependency audit | `supply-chain` | pip-audit (`make audit-deps`) | Any known vulnerability |
+| Dependency audit | `supply-chain` | pip-audit (`make audit-deps`) | Any known fixable vulnerability; unfixed advisories require a dated, reasoned entry in `PIP_AUDIT_UNFIXED_IGNORES` |
 | IaC / misconfig / secret | `supply-chain` | Trivy `fs` (`vuln,misconfig,secret`) | CRITICAL/HIGH, fixed-only |
 | SBOM | `supply-chain` | Trivy CycloneDX | Artifact generation failure |
 | Build + compose | `build` | `docker build`, `docker compose config -q` | Build or config failure |
@@ -83,6 +83,19 @@ and, optionally, execute the workflow locally with `act`; see
 
 ## Known limitations
 
+- `make audit-deps` suppresses four advisories that have **no published fix**:
+  `PYSEC-2026-4403`, `-4404`, `-4405`, and `-4406` against `orjson 3.13.0`
+  (added 2026-12-11). `3.13.0` is the latest PyPI release and each advisory
+  lists `last_affected: 3.13.0`; there is no downgrade path (the affected
+  ranges start at 2.0.10/3.5.0/3.8.4). `orjson` is transitive via
+  `langgraph-sdk`/`langsmith`, is never imported directly, and the tracing path
+  is unconfigured. This mirrors the `ignore-unfixed: true` policy already used
+  by the Trivy image and filesystem scans. Remove the entries from
+  `PIP_AUDIT_UNFIXED_IGNORES` as soon as `orjson > 3.13.0` is published.
+- The base image is upgraded (`apt-get upgrade -y`) rather than pinned, so the
+  OS layer is not byte-identical between builds. The Trivy image gate is the
+  deterministic check, and it still fails closed when a fix is not yet
+  available.
 - Trivy container scanning uses a tag-based ZAP image; digest pinning of
   scanner images is a follow-up.
 - The DAST lane targets an in-memory stub, not a fully wired API process.
