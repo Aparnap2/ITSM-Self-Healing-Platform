@@ -10,7 +10,7 @@ and coverage, evidence reporting with reviewer decisions, and a controlled
 pilot scenario (per-task commits in IMPLEMENTATION_PLAN.md). Release
 qualification repair (Task CI-0: CI repair, security scan gates, independent
 acceptance verification) complete. STAGING_READY + DEMO_QUALIFIED passed.
-Not production ready: further acceptance verification needed.
+Not production ready: further acceptance verification needed (qualified at `a6e76a0`; see `docs/staging-demo-qualification.md`).
 **Product:** Event-Driven, Evidence-First Agentic Security Audit System
 **Deployment target:** Local Docker Compose first; no real enterprise environment required.
 **Primary demonstration:** Ingest security events from multiple sources, preserve
