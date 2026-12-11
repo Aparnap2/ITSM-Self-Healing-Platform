@@ -109,8 +109,9 @@ Record, per-criterion verdicts and captured evidence:
   service. It leases due requests, honors legal holds, and marks retry
   exhaustion `FAILED`; raw evidence is tombstoned rather than removed from
   external object storage.
-- No pagination, no finding status transitions (decisions are append-only
-  annotations), and no management API for principals, roles, or tenants.
+- No pagination, no finding status transitions beyond the append-only
+  decision lifecycle (migration 015), and no management API for principals,
+  roles, or tenants.
 - Forced RLS covers the audit domain plus the incident/workflow/action/
   approval/audit tables added by `migrations/011_tenant_owned_workflow.sql`;
   it does not cover tables outside that set.
@@ -156,7 +157,7 @@ tests/               unit, contract, integration, security,
                      fault_injection, scenarios, e2e
 evals/               evaluation datasets and generated reports
 docs/                architecture, ADRs, runbooks, API contracts
-migrations/          forward-only PostgreSQL migrations (001-006)
+migrations/          forward-only PostgreSQL migrations (001-017)
 ci/                  NATS server config used by CI and local integration runs
 ```
 
