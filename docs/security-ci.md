@@ -12,9 +12,9 @@ prove, and — deliberately — what it cannot. It is a companion to
 | Static typing | `typecheck` | mypy `--strict` | Non-zero exit |
 | Secret scanning | `secret-scan` | gitleaks | Any finding |
 | Workflow security | `workflow-security` | zizmor (pinned action) | Findings at/above medium severity + high confidence (`advanced-security: false` makes findings fail the job) |
-| Dependency vulnerability audit | `supply-chain` | pip-audit | Any known vulnerability that has a published fix, plus an explicit dated allowlist for advisories with no fix (see below) |
+| Dependency vulnerability audit | `supply-chain` | pip-audit | Any known vulnerability in the locked manifest (no ignore list) |
 | SAST | `supply-chain` | Bandit (`make sast`) | Any finding |
-| Dependency audit | `supply-chain` | pip-audit (`make audit-deps`) | Any known fixable vulnerability; unfixed advisories require a dated, reasoned entry in `PIP_AUDIT_UNFIXED_IGNORES` |
+| Dependency audit | `supply-chain` | pip-audit (`make audit-deps`) | Any known vulnerability; hashed export, no ignore list |
 | IaC / misconfig / secret | `supply-chain` | Trivy `fs` (`vuln,misconfig,secret`) | CRITICAL/HIGH, fixed-only |
 | SBOM | `supply-chain` | Trivy CycloneDX | Artifact generation failure |
 | Build + compose | `build` | `docker build`, `docker compose config -q` | Build or config failure |
@@ -83,15 +83,20 @@ and, optionally, execute the workflow locally with `act`; see
 
 ## Known limitations
 
-- `make audit-deps` suppresses four advisories that have **no published fix**:
-  `PYSEC-2026-4403`, `-4404`, `-4405`, and `-4406` against `orjson 3.13.0`
-  (added 2026-12-11). `3.13.0` is the latest PyPI release and each advisory
-  lists `last_affected: 3.13.0`; there is no downgrade path (the affected
-  ranges start at 2.0.10/3.5.0/3.8.4). `orjson` is transitive via
-  `langgraph-sdk`/`langsmith`, is never imported directly, and the tracing path
-  is unconfigured. This mirrors the `ignore-unfixed: true` policy already used
-  by the Trivy image and filesystem scans. Remove the entries from
-  `PIP_AUDIT_UNFIXED_IGNORES` as soon as `orjson > 3.13.0` is published.
+- **`orjson` is temporarily replaced, not waived.** Upstream `orjson 3.13.0` has
+  four advisories (`PYSEC-2026-4403`, `-4404`, `-4405`, `-4406`) and is the
+  latest PyPI release, so no upgrade path exists. The runtime now depends on
+  `meteorjson[orjson]`, the API-compatible fork, and
+  `[tool.uv] exclude-dependencies = ["orjson"]` prevents `langgraph-sdk` and
+  `langsmith` from reinstalling upstream. `meteorjson-orjson` aliases
+  `import orjson` to `meteorjson` through a `.pth` import hook, so third-party
+  code resolves to the fork; no upstream `orjson` distribution or native
+  extension is installed. `make audit-deps` keeps its hashed export and has no
+  ignore list. Verified by `tests/unit/test_orjson_shim.py`.
+  **Deadline 2027-05-31**: Trail of Bits supports the fork until then. Before
+  that date, migrate to a fixed upstream `orjson` or another maintained JSON
+  implementation, and delete the dependency, the `[tool.uv]` table, and the
+  test.
 - The base image is upgraded (`apt-get upgrade -y`) rather than pinned, so the
   OS layer is not byte-identical between builds. The Trivy image gate is the
   deterministic check, and it still fails closed when a fix is not yet

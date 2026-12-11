@@ -159,24 +159,9 @@ verify-fast: ## Faster development loop: static gates + unit + contract only (NO
 sast: ## SAST scan of src/ with bandit (must exit 0)
 	uv run bandit -q -c pyproject.toml -r src
 
-# Advisories suppressed because no fixed release exists. Each entry must be
-# re-checked when upstream ships a fix; the trivy image/fs scans use the same
-# policy (`ignore-unfixed: true`), and this keeps `audit-deps` consistent.
-#
-# PYSEC-2026-4403/4404/4405/4406 — orjson 3.13.0 (added 2026-12-11).
-#   3.13.0 is the latest release on PyPI and every advisory lists
-#   `last_affected: 3.13.0`, so no upgrade path exists. orjson is transitive
-#   via langgraph-sdk/langsmith, is never imported directly, and the tracing
-#   path is unconfigured. Re-check when orjson > 3.13.0 is published.
-PIP_AUDIT_UNFIXED_IGNORES := \
-	--ignore-vuln PYSEC-2026-4403 \
-	--ignore-vuln PYSEC-2026-4404 \
-	--ignore-vuln PYSEC-2026-4405 \
-	--ignore-vuln PYSEC-2026-4406
-
 audit-deps: ## Known-vulnerability audit of the locked dependency set
 	uv export --frozen --format requirements-txt --no-emit-project -o .itsm-requirements.txt
-	@uv run pip-audit --disable-pip -r .itsm-requirements.txt $(PIP_AUDIT_UNFIXED_IGNORES); \
+	@uv run pip-audit --disable-pip -r .itsm-requirements.txt; \
 	  status=$$?; rm -f .itsm-requirements.txt; exit $$status
 
 # --- Versioned hooks & local GitHub Actions -----------------------------------

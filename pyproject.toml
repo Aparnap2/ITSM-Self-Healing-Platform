@@ -23,6 +23,16 @@ dependencies = [
     "prometheus-client>=0.20,<1",
     "opentelemetry-sdk>=1.25,<2",
     "opentelemetry-exporter-otlp>=1.25,<2",
+    # orjson 3.13.0 carries four unfixed advisories (PYSEC-2026-4403/4404/
+    # 4405/4406) and is the latest release on PyPI. meteorjson is the
+    # Trail of Bits API-compatible fork; the `orjson` extra adds
+    # `meteorjson-orjson`, which aliases `import orjson` to meteorjson via a
+    # .pth import hook. `exclude-dependencies` below stops the resolver from
+    # installing upstream orjson, which langgraph-sdk and langsmith request.
+    # Remove both once upstream orjson ships a fixed release.
+    # Maintenance window: https://github.com/trailofbits/meteorjson (ends
+    # 2027-05-31).
+    "meteorjson[orjson]>=3.13,<4",
 ]
 
 [project.optional-dependencies]
@@ -44,6 +54,16 @@ dev = [
 [build-system]
 requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
+
+# Supply-chain mitigation, not a validation waiver: replace the vulnerable
+# upstream orjson with the API-compatible meteorjson fork (see the dependency
+# comment above). Excluding `orjson` keeps langgraph-sdk/langsmith from
+# reinstalling the package we are removing. `meteorjson-orjson` provides the
+# `orjson` module name, so third-party `import orjson` resolves to the fork.
+# Remove this table and the meteorjson dependency once upstream orjson ships
+# a fixed release. Deadline: 2027-05-31.
+[tool.uv]
+exclude-dependencies = ["orjson"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/itsm_agent"]
