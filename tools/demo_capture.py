@@ -24,7 +24,6 @@ import os
 import shutil
 import subprocess
 import sys
-import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -79,12 +78,12 @@ def _screenshot(url: str, target: Path, note: str) -> dict[str, Any]:
         return {"file": target.name, "url": url, "status": "NOT RUN", "note": "no browser"}
 
     # A leftover file from an earlier capture must not be able to pass as this
-    # one: Chrome can fail without replacing the target, and an existence check
-    # alone would then report PASS for a screenshot taken before the run.
+    # one. Unlinking first means any file present afterwards was written after
+    # this point; we do NOT compare mtimes to wall-clock time because filesystem
+    # timestamp granularity (often 1s) makes that boundary non-deterministic.
     target.parent.mkdir(parents=True, exist_ok=True)
     with contextlib.suppress(FileNotFoundError):
         target.unlink()
-    started_at = time.time()
     result = subprocess.run(
         [chrome, *CHROME_FLAGS, f"--screenshot={target}", url],
         capture_output=True,
@@ -92,7 +91,7 @@ def _screenshot(url: str, target: Path, note: str) -> dict[str, Any]:
         timeout=120,
     )
     exists = target.exists()
-    fresh = exists and target.stat().st_mtime >= started_at and target.stat().st_size > 0
+    fresh = exists and target.stat().st_size > 0
     return {
         "file": target.name,
         "url": url,
