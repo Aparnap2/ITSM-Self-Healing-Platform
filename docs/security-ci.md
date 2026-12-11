@@ -12,9 +12,9 @@ prove, and — deliberately — what it cannot. It is a companion to
 | Static typing | `typecheck` | mypy `--strict` | Non-zero exit |
 | Secret scanning | `secret-scan` | gitleaks | Any finding |
 | Workflow security | `workflow-security` | zizmor (pinned action) | Findings at/above medium severity + high confidence (`advanced-security: false` makes findings fail the job) |
-| Dependency vulnerability audit | `supply-chain` | pip-audit | Any known vulnerability in the locked manifest |
+| Dependency vulnerability audit | `supply-chain` | pip-audit | Any known vulnerability in the locked manifest (no ignore list) |
 | SAST | `supply-chain` | Bandit (`make sast`) | Any finding |
-| Dependency audit | `supply-chain` | pip-audit (`make audit-deps`) | Any known vulnerability |
+| Dependency audit | `supply-chain` | pip-audit (`make audit-deps`) | Any known vulnerability; hashed export, no ignore list |
 | IaC / misconfig / secret | `supply-chain` | Trivy `fs` (`vuln,misconfig,secret`) | CRITICAL/HIGH, fixed-only |
 | SBOM | `supply-chain` | Trivy CycloneDX | Artifact generation failure |
 | Build + compose | `build` | `docker build`, `docker compose config -q` | Build or config failure |
@@ -83,6 +83,34 @@ and, optionally, execute the workflow locally with `act`; see
 
 ## Known limitations
 
+- **`orjson` is temporarily replaced, not waived.** Upstream `orjson 3.13.0` has
+  four advisories (`PYSEC-2026-4403`, `-4404`, `-4405`, `-4406`) and is the
+  latest PyPI release, so no upgrade path exists. The runtime now depends on
+  `meteorjson[orjson]`, the API-compatible fork, and
+  `[tool.uv] exclude-dependencies = ["orjson"]` prevents `langgraph-sdk` and
+  `langsmith` from reinstalling upstream. `meteorjson-orjson` aliases
+  `import orjson` to `meteorjson` through a `.pth` import hook, so third-party
+  code resolves to the fork; no upstream `orjson` distribution or native
+  extension is installed. `make audit-deps` keeps its hashed export and has no
+  ignore list. Verified by `tests/unit/test_orjson_shim.py`.
+  **Deadline 2027-05-31**: Trail of Bits supports the fork until then. Before
+  that date, migrate to a fixed upstream `orjson` or another maintained JSON
+  implementation, and delete the dependency, the `[tool.uv]` table, and the
+  test.
+- The base image is upgraded (`apt-get upgrade -y`) rather than pinned, so the
+  OS layer is not byte-identical between builds. The Trivy image gate is the
+  deterministic check on image contents: it fails on CRITICAL/HIGH OS/library
+  findings that **already have a fixed version**. Every Trivy invocation sets
+  `ignore-unfixed: true`, so findings with no available fix are filtered before
+  the exit code is computed — that is an accepted, documented risk, not
+  evidence that the image is free of them. `make audit-deps` has no ignore list
+  and does gate unfixed *Python* dependency advisories, but it cannot see
+  Debian packages or native libraries, so an unfixed OS-layer advisory does not
+  turn any gate red.
+- `ignore-unfixed: true` also covers the `affected`, `will_not_fix`,
+  `fix_deferred`, and `end_of_life` statuses, so an end-of-life base package
+  does not fail the container scan. Revisit this if OS-layer coverage becomes a
+  release requirement.
 - Trivy container scanning uses a tag-based ZAP image; digest pinning of
   scanner images is a follow-up.
 - The DAST lane targets an in-memory stub, not a fully wired API process.

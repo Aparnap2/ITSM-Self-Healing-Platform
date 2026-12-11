@@ -161,8 +161,8 @@ sast: ## SAST scan of src/ with bandit (must exit 0)
 
 audit-deps: ## Known-vulnerability audit of the locked dependency set
 	uv export --frozen --format requirements-txt --no-emit-project -o .itsm-requirements.txt
-	uv run pip-audit --disable-pip -r .itsm-requirements.txt
-	rm -f .itsm-requirements.txt
+	@uv run pip-audit --disable-pip -r .itsm-requirements.txt; \
+	  status=$$?; rm -f .itsm-requirements.txt; exit $$status
 
 # --- Versioned hooks & local GitHub Actions -----------------------------------
 
