@@ -99,8 +99,18 @@ and, optionally, execute the workflow locally with `act`; see
   test.
 - The base image is upgraded (`apt-get upgrade -y`) rather than pinned, so the
   OS layer is not byte-identical between builds. The Trivy image gate is the
-  deterministic check, and it still fails closed when a fix is not yet
-  available.
+  deterministic check on image contents: it fails on CRITICAL/HIGH OS/library
+  findings that **already have a fixed version**. Every Trivy invocation sets
+  `ignore-unfixed: true`, so findings with no available fix are filtered before
+  the exit code is computed — that is an accepted, documented risk, not
+  evidence that the image is free of them. `make audit-deps` has no ignore list
+  and does gate unfixed *Python* dependency advisories, but it cannot see
+  Debian packages or native libraries, so an unfixed OS-layer advisory does not
+  turn any gate red.
+- `ignore-unfixed: true` also covers the `affected`, `will_not_fix`,
+  `fix_deferred`, and `end_of_life` statuses, so an end-of-life base package
+  does not fail the container scan. Revisit this if OS-layer coverage becomes a
+  release requirement.
 - Trivy container scanning uses a tag-based ZAP image; digest pinning of
   scanner images is a follow-up.
 - The DAST lane targets an in-memory stub, not a fully wired API process.

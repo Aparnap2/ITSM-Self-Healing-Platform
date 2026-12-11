@@ -11,9 +11,10 @@ FROM python:3.12-slim
 # unrelated package does not silently turn every CI run red.
 #
 # Trade-off: the OS layer is no longer byte-identical over time. That is
-# deliberate — the trivy gate is the deterministic check on image contents,
-# and it fails closed when a fix is not yet available instead of pinning a
-# known-vulnerable version.
+# deliberate — the trivy gate is the deterministic check on image contents and
+# fails on CRITICAL/HIGH OS/library findings that already have a fixed version.
+# Findings with no upstream fix are suppressed by `ignore-unfixed: true`: they
+# are an accepted, documented risk, not evidence that the image is free of them.
 RUN apt-get update \
     && apt-get upgrade -y \
     && rm -rf /var/lib/apt/lists/*
