@@ -1,19 +1,28 @@
 """Evidence capture must bind artifacts to *this* invocation.
 
 Marker: ``unit``. The screenshots are taken live; what is testable offline is
-that a stale file cannot be reported as a fresh capture, and that the
-documented ``--run-id`` actually reaches the index.
+that a stale file cannot be reported as a fresh capture, that the documented
+``--run-id`` actually reaches the index, that the auth-injecting proxy passes
+the API response through unchanged, and that the manifest digest matches the
+bytes it names.
 """
 
 from __future__ import annotations
 
+import hashlib
+import http.server
 import importlib.util
 import json
 import os
+import socketserver
 import sys
+import threading
+import urllib.error
+import urllib.request
 from argparse import Namespace
 from pathlib import Path
 from types import ModuleType
+from uuid import UUID
 
 import pytest
 
@@ -139,3 +148,98 @@ async def test_an_omitted_run_id_is_recorded_as_absent(
 
     index = json.loads((tmp_path / "index.json").read_text(encoding="utf-8"))
     assert index["run_id"] is None
+
+
+def test_the_auth_proxy_injects_the_bearer_header_and_forwards_the_response(
+    capture_module: ModuleType,
+) -> None:
+    """The proxy exists only to add one header; the response must be untouched."""
+    seen: list[dict[str, str]] = []
+    forbidden = b'{"detail":"forbidden by policy"}'
+    allowed = b'{"items":[]}'
+
+    class Upstream(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:  # noqa: N802 - BaseHTTPRequestHandler API
+            seen.append({k.lower(): v for k, v in self.headers.items()})
+            if self.headers.get("authorization"):
+                status, body = 200, allowed
+            else:
+                status, body = 403, forbidden
+            self.send_response(status)
+            self.send_header("content-type", "application/json")
+            self.send_header("content-length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+            return
+
+    with socketserver.TCPServer(("127.0.0.1", 0), Upstream) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            address = server.server_address
+            host, port = str(address[0]), int(address[1])
+            upstream = f"http://{host}:{port}"
+
+            with (
+                capture_module._authed_proxy(upstream, "token-123") as base,
+                urllib.request.urlopen(f"{base}/v1/findings") as response,
+            ):
+                assert response.status == 200
+                assert response.read() == allowed
+
+            with capture_module._authed_proxy(upstream, None) as base:
+                with pytest.raises(urllib.error.HTTPError) as caught:
+                    urllib.request.urlopen(f"{base}/v1/findings")
+                assert caught.value.code == 403
+                assert caught.value.read() == forbidden
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+            server.server_close()
+
+    assert seen[0]["authorization"] == "Bearer token-123"
+    assert "authorization" not in seen[1]
+
+
+def test_the_manifest_digest_matches_the_bytes_it_names(
+    capture_module: ModuleType, tmp_path: Path
+) -> None:
+    (tmp_path / "20-findings-list.png").write_bytes(b"png-bytes")
+    (tmp_path / "raw-capture.json").write_text('{"a": 1}', encoding="utf-8")
+
+    path = capture_module._write_manifest(
+        tmp_path,
+        commit="cafe1234",
+        run_id="run-9",
+        tenant=UUID("11111111-1111-1111-1111-111111111111"),
+        e2e_report="/tmp/report.json",
+    )
+
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    assert manifest["commit_sha"] == "cafe1234"
+    assert manifest["ci_run_id"] == "run-9"
+    assert manifest["e2e_report"] == "/tmp/report.json"
+
+    entries = {entry["artifact_path"]: entry for entry in manifest["artifacts"]}
+    assert "manifest.json" not in entries
+    assert entries["20-findings-list.png"]["sha256"] == hashlib.sha256(b"png-bytes").hexdigest()
+    assert entries["20-findings-list.png"]["scenario_id"].startswith("R11-VIEW-01")
+    assert entries["20-findings-list.png"]["screenshot_path"] == "20-findings-list.png"
+    assert entries["raw-capture.json"]["screenshot_path"] is None
+
+
+async def test_views_fail_closed_when_no_browser_is_available(
+    capture_module: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(capture_module, "_chrome", lambda: None)
+
+    views = await capture_module._view_screenshots(
+        tmp_path,
+        tenant=UUID("11111111-1111-1111-1111-111111111111"),
+        finding_id=None,
+    )
+
+    assert views
+    assert all(entry["status"] == "NOT RUN" for entry in views)
