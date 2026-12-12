@@ -47,10 +47,12 @@ recovery (SOP-04).
 | `ITSM_DLQ` has old messages and no owner | backlog never triaged |
 | `itsm.dlq.escalation` message observed | redelivery exhausted signal |
 
-The worker passes `max_deliver=3` to `consume_source_event`
-(`src/itsm_agent/workers/consumer.py:251,295`); the adapter default is 5
-(`src/itsm_agent/adapters/messaging/nats_bus.py:44`). Both are bounded. A poison envelope is dead-lettered on
-the first delivery, so its recorded `delivery_attempt` can be `1`.
+The audit pipeline passes `max_deliver=5` for source events and
+`max_deliver=3` for incidents to the shared handlers
+(`src/itsm_agent/workers/audit_pipeline.py`); the adapter default is 5
+(`src/itsm_agent/adapters/messaging/nats_bus.py:44`). Both are bounded. A
+poison envelope is dead-lettered on the first delivery, so its recorded
+`delivery_attempt` can be `1`.
 
 ## Procedure
 

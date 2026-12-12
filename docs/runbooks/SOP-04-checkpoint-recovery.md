@@ -29,7 +29,8 @@ In scope:
   (`src/itsm_agent/collectors/aws/cloudtrail.py:146-178`,
   `src/itsm_agent/collectors/postgresql/pgaudit.py`,
   `src/itsm_agent/collectors/github/audit_log.py`).
-- The worker process (`src/itsm_agent/workers/consumer.py`).
+- The audit pipeline process (`src/itsm_agent/workers/audit_pipeline.py`),
+  which owns the single durable consumer for both detection and remediation.
 
 Out of scope: ingestion failures (SOP-02) and dead-letter replay (SOP-03).
 
@@ -64,12 +65,13 @@ docker compose ps
 docker compose logs --tail 200 worker
 ```
 
-Look for the startup line `worker started: concurrency=...`
-(`src/itsm_agent/workers/consumer.py:235`). If the process is restarting,
-fix the startup error first. `verify_runtime_database` aborts startup when
-the database role is unsafe
+Look for the startup line
+`audit pipeline started (investigation=... covered_sources=...)`
+(`src/itsm_agent/workers/audit_pipeline.py`). If the process is restarting,
+fix the startup error first. `verify_runtime_database` aborts startup with
+exit code 2 when the database role is unsafe
 (`src/itsm_agent/adapters/persistence/privileges.py`, called from
-`consumer.py:82-84`).
+`audit_pipeline.py`).
 
 ### 2. Snapshot broker state
 
@@ -146,29 +148,31 @@ WHERE tenant_id = '<tenant-uuid>'::uuid
 
 ### 5. Recover by restart (the normal path)
 
-Restarting the worker re-creates the durable consumer
-(`src/itsm_agent/workers/consumer.py:233-234` calls `ensure_consumer`).
-`ensure_consumer` deletes the existing consumer and creates it again with
-`DeliverPolicy.ALL`
-(`src/itsm_agent/adapters/messaging/nats_bus.py:148-166`). Consequences:
+Restarting the worker **binds** the existing durable consumer; it does not
+recreate it. `src/itsm_agent/workers/audit_pipeline.py` calls
+`JetStreamConsumer.ensure_consumer`, which is get-or-create
+(`src/itsm_agent/adapters/messaging/nats_bus.py`). Consequences:
 
-- Every unacked message in `ITSM_EVENTS` is redelivered.
+- Unacked messages are redelivered, and the `delivery_attempt` count
+  continues from where it stopped, so the bounded `max_deliver` cap still
+  applies across restarts.
+- Already-acked messages are **not** replayed. `ITSM_EVENTS` is a work-queue
+  stream, and an ACK deletes the message. "Checkpoint recovery" here means
+  replay of unacked work plus idempotency, not offset restore of acknowledged
+  history.
 - A message whose durable commit succeeded but whose ACK was lost is
-  reprocessed; `processing_records` short-circuits it as `COMPLETED`, so no
+  redelivered; `processing_records` short-circuits it as `COMPLETED`, so no
   duplicate finding is produced.
-- The previous consumer cursor is **not** resumed. This is deliberate in the
-  current code (the comment says it starts runs from a clean delivery state)
-  but it means "checkpoint recovery" here is replay plus idempotency, not
-  offset restore.
 
 ```sh
 docker compose restart worker
 docker compose logs --tail 200 worker
 ```
 
-The worker is bounded: `max_deliver=3` and a 1-2 second fetch timeout
-(`consumer.py:251-252,295-296`). A message that fails three times is
-dead-lettered (SOP-03), not retried forever.
+Delivery is bounded: `max_deliver=5` for source events (detection) and
+`max_deliver=3` for incidents (remediation), with a 1-2 second fetch timeout
+(`src/itsm_agent/workers/audit_pipeline.py`). A message that exhausts its cap
+is dead-lettered (SOP-03), not retried forever.
 
 ### 6. Handle a committed `PROCESSING` row
 

@@ -279,7 +279,8 @@ curl -sS -o /dev/null -w '%{http_code}\n' \
 
 The API also refuses to start with a database role that can bypass RLS:
 `verify_runtime_database` is called from the app lifespan
-(`src/itsm_agent/api/app.py`) and the worker (`src/itsm_agent/workers/consumer.py:82-84`),
+(`src/itsm_agent/api/app.py`) and the audit pipeline
+(`src/itsm_agent/workers/audit_pipeline.py`),
 and raises `DatabaseSafetyError`
 (`src/itsm_agent/adapters/persistence/privileges.py:95-103,253-270`).
 
