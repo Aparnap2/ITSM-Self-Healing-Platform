@@ -234,8 +234,8 @@ demo-verify: ## Full readiness gate (incl. expired-token wait) and write Executi
 
 demo-run: ## Execute the full E2E rehearsal against the running stack (Execution B)
 	@$(MAKE) --no-print-directory demo-env
-	@echo "Stopping the generic worker: the rehearsal drives the consumer in-process"
-	@echo "and two processes cannot bind the same durable consumer (itsm-workflow)."
+	@echo "Stopping the audit-pipeline service: the rehearsal drives the pipeline"
+	@echo "in-process and two processes cannot bind the same durable consumer (itsm-workflow)."
 	docker compose stop worker
 	@set -a; . ./.env; set +a; \
 	TENANT=$$(uv run python -c 'import uuid; print(uuid.uuid4())'); \
@@ -255,7 +255,7 @@ demo-evidence: ## Capture Execution-A evidence (raw captures + live screenshots)
 	$(DEMO_ENV) && uv run python tools/demo_capture.py --phase a \
 		--out-dir evals/reports/staging/evidence/readiness-$$(date -u +%Y%m%dT%H%M%SZ)
 
-demo-worker-restart: ## Restart the generic worker stopped by demo-run
+demo-worker-restart: ## Restart the audit-pipeline worker stopped by demo-run
 	docker compose start worker
 
 demo-evidence-run: ## Capture Execution-B evidence after demo-run

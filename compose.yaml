@@ -277,8 +277,9 @@ services:
   # Application services (api + worker).
   # NOTE(devops): the Dockerfile and start commands are owned by the
   # application slice. This compose file wires networking, env, and
-  # dependencies; adjust `command:` here only if the worker needs a
-  # different entrypoint than the image CMD.
+  # dependencies; `worker` runs the audit-pipeline dispatcher
+  # (`itsm_agent.workers.audit_pipeline`), which owns the single durable
+  # consumer for the work-queue event stream.
   # ---------------------------------------------------------------------------
   api:
     build:
@@ -373,13 +374,19 @@ services:
       IDENTITY_API_BASE_URL: http://mockoon:3001
       INFRA_API_BASE_URL: http://mockoon:3001
       # Deliberately NO ITSM_INVESTIGATION_* / ITSM_GROQ_* settings here.
-      # This service runs `itsm_agent.workers.consumer`, the remediation
-      # workflow consumer; it never reads them, so declaring them here would
-      # describe an investigation stage that this process does not run.
-      # Detection + the advisory investigation stage live in the packaged
-      # `itsm_agent.workers.audit_consumer`, which the rehearsal drives
-      # in-process (`make demo-run`) because it binds the same durable
-      # consumer (`itsm-workflow`) and two processes cannot share it.
+      # The advisory investigation stage is off unless a model key is
+      # configured, so the container stays deterministic and offline. The
+      # rehearsal exercises that stage in-process (`make demo-run`).
+      #
+      # This service runs `itsm_agent.workers.audit_pipeline`: the single
+      # durable consumer (`itsm-workflow`) for `ITSM_EVENTS`, which is a
+      # work-queue stream. NATS permits only one consumer per subject on such
+      # a stream, so detection and remediation cannot be separate consumers.
+      # The dispatcher routes each message by envelope `event_type`:
+      # `IncidentCreated` -> remediation workflow, everything else ->
+      # deterministic detection. Two processes still cannot bind this durable,
+      # which is why the rehearsal stops this service before driving the
+      # pipeline in-process.
       ITSM_OTEL_EXPORTER_ENDPOINT: http://otel-collector:4317
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
@@ -395,7 +402,7 @@ services:
         condition: service_started
       migrate:
         condition: service_completed_successfully
-    command: ["python", "-m", "itsm_agent.workers.consumer"]
+    command: ["python", "-m", "itsm_agent.workers.audit_pipeline"]
     restart: unless-stopped
     deploy:
       resources:
