@@ -10,8 +10,9 @@
 | Process | Command | Purpose | Health check |
 |---------|---------|---------|-------------|
 | API | `python -m itsm_agent.api` | HTTP service (port 8000) | `GET /healthz` → 200 |
-| Audit consumer | `python -m itsm_agent.workers.audit_consumer` | Durable source event processing + investigation | Process health + durable consumer progress |
-| Remediation consumer | `python -m itsm_agent.workers.consumer` | Remediation workflow processing | Process health + durable consumer progress |
+| Audit pipeline (compose `worker`) | `python -m itsm_agent.workers.audit_pipeline` | Single durable consumer: `IncidentCreated` → remediation, every other event → detection | Process health + durable consumer progress |
+| Remediation consumer (standalone) | `python -m itsm_agent.workers.consumer` | Remediation workflows only; cannot run alongside the audit pipeline | Process health + durable consumer progress |
+| Detection consumer (standalone) | `python -m itsm_agent.workers.audit_consumer` | Source-event detection + investigation only; cannot run alongside the audit pipeline | Process health + durable consumer progress |
 | Outbox relay | `python -m itsm_agent.workers.relay` | PostgreSQL outbox → NATS | Process health + backlog |
 | Retention scheduler | `python -m itsm_agent.workers.retention` | Erasure/retention scheduling | Process health |
 | Identity simulator | `python -m itsm_agent.simulators.identity` | OIDC/JWT simulator | TLS + discovery |

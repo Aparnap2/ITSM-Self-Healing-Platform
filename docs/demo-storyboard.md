@@ -101,9 +101,11 @@ with a fixed tenant (`11111111-1111-1111-1111-111111111111`) so the
 provisioned reviewers and the rehearsal agree.
 
 The rehearsal drives the JetStream consumer **in-process**, so `demo-run`
-stops the generic `worker` container first: two processes cannot bind the same
-durable consumer (`itsm-workflow`), and racing them would make the result
-ambiguous. `make demo-worker-restart` puts the worker back. Execution A
+stops the `worker` container (the audit pipeline) first: two processes cannot
+bind the same durable consumer (`itsm-workflow`), and racing them would make
+the result ambiguous. The container itself now handles both event kinds
+(`IncidentCreated` → remediation, other events → detection); the in-process
+path exists only to keep the rehearsal deterministic and single-consumer. `make demo-worker-restart` puts the worker back. Execution A
 already proved the worker starts and runs; Execution B proves the pipeline
 processes a real event.
 

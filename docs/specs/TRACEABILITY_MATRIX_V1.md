@@ -20,8 +20,8 @@ Every requirement must map to implementation, database/runtime configuration, au
 | DB-IMM-005 | Safety verifier detects UPDATE grant on append-only table | `privileges.py` | `has_table_privilege` | `test_review_decisions_append_only_grant_is_rejected` | integration.yml | — | Integration test |
 | TENANT-001 | Cross-tenant finding reference rejected | `repositories.py` | Composite FK (migration 007) | `test_cross_tenant_decision_reference_is_rejected` | integration.yml | security-boundaries.md | Integration test |
 | TENANT-002 | RLS enabled and forced on all tenant tables | `privileges.py` | RLS policies (migration 007) | `test_runtime_database_safety.py` | integration.yml | security-boundaries.md | Integration test |
-| NATS-DUR-001 | Durable consumer survives worker restart | `nats_bus.py` | JetStream | `test_nats_consumer.py` | staging-faults.yml (planned, H8) | nats-stream-config.md | Fault injection (H10) |
-| NATS-DUR-002 | Readiness fails if durable consumer absent | `demo_readiness.py` | JetStream /jsz | `test_demo_readiness.py` | staging-parity.yml (planned, H8) | SOP-01 | Readiness report |
+| NATS-DUR-001 | Durable consumer survives worker restart | `nats_bus.py` | JetStream | `tests/fault_injection/test_audit_pipeline_lifecycle.py` | fault-injection | nats-stream-config.md | Fault injection (H2) |
+| NATS-DUR-002 | Readiness fails if durable consumer absent or malformed | `demo_readiness.py` | JetStream /jsz | `test_demo_readiness.py` | staging-parity.yml (planned, H8) | SOP-01 | Readiness report + unit tests |
 | NATS-POISON-001 | Poison message reaches DLQ | `nats_bus.py` | JetStream DLQ | `test_dlq.py` | fault-injection | — | Fault injection |
 | PIPE-001 | Event persistence + outbox atomic | `ingestion_sink.py` | `source_events` + `outbox` | `test_atomicity_rollback.py` | integration.yml | architecture.md | Integration test |
 | PIPE-002 | Outbox relay publishes committed records | `outbox_relay.py` | `outbox` | `test_outbox_relay.py` | integration.yml | — | Integration test |
@@ -63,7 +63,7 @@ The following code paths exist but have no explicit requirement ID. They should 
 | "At-least-once delivery" | architecture.md | Integration test + DLQ test | VERIFIED |
 | "Deterministic authorization" | security-boundaries.md | Unit test + policy matrix | VERIFIED |
 | "Evidence-grounded investigation" | staging-demo-qualification.md | E2E rehearsal | VERIFIED (application-level) |
-| "Container-managed consumer" | README | NOT RUN | NOT RUN |
+| "Container-managed consumer" | README | Compose config + packaged-process integration test | IMPLEMENTED (H4; staging-parity run pending, H6) |
 | "Production-ready" | — | NOT CLAIMED | N/A |
 
 ## 5. Test coverage gaps
@@ -74,6 +74,6 @@ The following code paths exist but have no explicit requirement ID. They should 
 | Throughput/load testing | No performance gate | DEFERRED |
 | PostgreSQL/NATS failover | Single-node only | DEFERRED |
 | Runtime privilege exhaustiveness | Not all grants asserted | DEFECT (H1 extends) |
-| Container-managed consumer | Not tested | DEFECT (H4) |
-| Cross-tenant DB insertion | Application-level only | DEFECT (H3) |
-| NATS consumer restart preserves delivery state | Not tested | DEFECT (H2) |
+| Container-managed consumer | Compose `worker` runs the audit pipeline; the packaged process is tested outside the container, so container-level parity is pending | ADDRESSED (H4); requalification in H6 |
+| Cross-tenant DB insertion | Composite tenant foreign keys added (migration 018); tests run as the real `itsm_app` role | ADDRESSED (H3); requalification in H6 |
+| NATS consumer restart preserves delivery state | Fault-injection test on a real NATS server asserts the delivery-attempt count continues after a rebind | ADDRESSED (H2); requalification in H6 |

@@ -70,8 +70,9 @@
 | `reporting/evidence_bundle.py` | Evidence bundle | build_evidence_bundle |
 | `simulators/identity/*` | Identity simulator | JWT minting, TLS |
 | `simulators/infrastructure/*` | Infrastructure simulator | Simulated infra |
-| `workers/audit_consumer.py` | Audit consumer process | consume_source_event loop |
-| `workers/consumer.py` | Remediation consumer process | consume_one loop |
+| `workers/audit_pipeline.py` | Audit pipeline process (compose `worker`) | Routes `ITSM_EVENTS` envelopes to detection or remediation |
+| `workers/audit_consumer.py` | Detection-only process | consume_source_event loop |
+| `workers/consumer.py` | Remediation-only process | consume_one loop |
 | `workers/relay.py` | Outbox relay process | Relay loop |
 | `workers/retention.py` | Retention process | Retention loop |
 
@@ -80,8 +81,9 @@
 | Entrypoint | Command | Purpose |
 |-----------|---------|---------|
 | API | `python -m itsm_agent.api` | HTTP service (port 8000) |
-| Audit consumer | `python -m itsm_agent.workers.audit_consumer` | Durable source event processing + investigation |
-| Remediation consumer | `python -m itsm_agent.workers.consumer` | Remediation workflow processing |
+| Audit pipeline (compose `worker`) | `python -m itsm_agent.workers.audit_pipeline` | Single durable consumer: `IncidentCreated` → remediation, other events → detection |
+| Detection consumer (standalone) | `python -m itsm_agent.workers.audit_consumer` | Durable source event processing + investigation |
+| Remediation consumer (standalone) | `python -m itsm_agent.workers.consumer` | Remediation workflow processing |
 | Outbox relay | `python -m itsm_agent.workers.relay` | PostgreSQL outbox → NATS |
 | Retention scheduler | `python -m itsm_agent.workers.retention` | Erasure/retention scheduling |
 | Identity simulator | `python -m itsm_agent.simulators.identity` | OIDC/JWT simulator |

@@ -163,5 +163,5 @@ constrained login role for the RLS assertions.
   account is a superuser; a production deployment must still prove its own
   role is `NOBYPASSRLS`. The startup check is implemented:
   `verify_runtime_database` (`privileges.py`) is called from the API lifespan
-  (`src/itsm_agent/api/app.py`) and worker startup
-  (`src/itsm_agent/workers/consumer.py`).
+  (`src/itsm_agent/api/app.py`) and audit pipeline startup
+  (`src/itsm_agent/workers/audit_pipeline.py`).
