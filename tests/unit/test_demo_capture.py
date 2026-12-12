@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import sys
 from argparse import Namespace
 from pathlib import Path
@@ -55,6 +56,36 @@ def test_a_screenshot_written_during_this_call_passes(
 
     def fake_run(*_args: object, **_kwargs: object) -> object:
         target.write_bytes(b"fresh bytes")
+        return type("Result", (), {"stderr": ""})()
+
+    monkeypatch.setattr(capture_module.subprocess, "run", fake_run)
+
+    entry = capture_module._screenshot("http://127.0.0.1:8001", target, "note")
+
+    assert entry["status"] == "PASS"
+    assert entry["bytes"] == len(b"fresh bytes")
+
+
+def test_a_fresh_screenshot_passes_even_when_filesystem_mtime_is_coarse(
+    capture_module: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression: mtime-vs-wall-clock comparison is flaky on coarse filesystems.
+
+    The file is written during this call, but its stored mtime is coarse/old
+    relative to wall-clock time (the real failure mode: second-granularity mtime
+    rounded below a subsecond start time). The capture must still be accepted as
+    fresh because the target was absent before the call and was written by it.
+    """
+    target = tmp_path / "10-shot.png"
+    monkeypatch.setattr(capture_module, "_chrome", lambda: "/bin/true")
+
+    coarse_second = 1_700_000_000
+
+    def fake_run(*_args: object, **_kwargs: object) -> object:
+        target.write_bytes(b"fresh bytes")
+        # Simulate second-granularity/coarse mtime: the stored timestamp is a
+        # whole second that is older than the call's wall-clock start time.
+        os.utime(target, (coarse_second, coarse_second))
         return type("Result", (), {"stderr": ""})()
 
     monkeypatch.setattr(capture_module.subprocess, "run", fake_run)
