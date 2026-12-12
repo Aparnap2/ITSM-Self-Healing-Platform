@@ -21,6 +21,7 @@ from itsm_agent.application.services import WorkflowState
 from itsm_agent.application.workflow import build_workflow
 from itsm_agent.domain.events import IncidentCreated
 from itsm_agent.domain.models import Incident, IncidentStatus
+from itsm_agent.ports.event_bus import ConsumedMessage
 from itsm_agent.ports.repositories import (
     IncidentRepository,
     TerminalStateConflictError,
@@ -198,7 +199,36 @@ async def consume_one(
     msgs = await consumer.fetch(timeout_seconds=timeout_seconds, batch=1)
     if not msgs:
         return "none"
-    message = msgs[0]
+    return await handle_incident_message(
+        consumer=consumer,
+        message=msgs[0],
+        deps=deps,
+        incidents=incidents,
+        workflow_states=workflow_states,
+        terminal_state=terminal_state,
+        clock_now=clock_now,
+        max_deliver=max_deliver,
+    )
+
+
+async def handle_incident_message(
+    *,
+    consumer: JetStreamConsumer,
+    message: ConsumedMessage,
+    deps: WorkflowDeps,
+    incidents: IncidentRepository,
+    workflow_states: WorkflowStateRepository,
+    terminal_state: TerminalStateRepository,
+    clock_now: Callable[[], datetime],
+    max_deliver: int = 3,
+) -> str:
+    """Process one already-fetched message as an ``IncidentCreated`` envelope.
+
+    Split out of :func:`consume_one` so a single-durable dispatcher can route
+    a message without fetching it twice. Behaviour is unchanged: the handler
+    acks only after durable processing succeeds, naks while attempts remain,
+    and dead-letters once ``max_deliver`` is exhausted.
+    """
     # --- validate envelope --------------------------------------------------
     try:
         raw = json.loads(message.payload.decode("utf-8"))
