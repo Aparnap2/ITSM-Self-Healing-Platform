@@ -122,7 +122,8 @@ criteria:
     verification:
       type: postgres_integration
       expected: foreign_key_violation
-    status: DEFECT
+    status: IMPLEMENTED
+    evidence: "migrations/018_tenant_integrity.sql; tests/integration/test_tenant_integrity.py (real itsm_app role)"
 
   - id: TENANT-002
     description: "RLS enabled and forced on all tenant-owned tables"
@@ -137,7 +138,8 @@ criteria:
     verification:
       type: postgres_integration
       expected: foreign_key_violation
-    status: DEFECT
+    status: IMPLEMENTED
+    evidence: "composite tenant FK in migrations/018_tenant_integrity.sql; tests/integration/test_tenant_integrity.py"
 
   - id: TENANT-004
     description: "evidence_references.source_event_id FK to source_events"
@@ -145,7 +147,8 @@ criteria:
     verification:
       type: postgres_integration
       expected: foreign_key_violation
-    status: DEFECT
+    status: IMPLEMENTED
+    evidence: "composite tenant FK in migrations/018_tenant_integrity.sql; tests/integration/test_tenant_integrity.py"
 
   # --- NATS lifecycle ---
   - id: NATS-DUR-001
@@ -154,7 +157,8 @@ criteria:
     verification:
       type: fault_injection
       expected: delivery_state_preserved
-    status: DEFECT
+    status: IMPLEMENTED
+    evidence: "get-or-create ensure_consumer (nats_bus.py); tests/fault_injection/test_audit_pipeline_lifecycle.py asserts delivery attempts continue after rebind"
 
   - id: NATS-DUR-002
     description: "Readiness fails if durable consumer absent"
@@ -327,7 +331,8 @@ criteria:
     verification:
       type: staging_parity
       expected: service_running
-    status: DEFECT
+    status: IMPLEMENTED
+    evidence: "compose `worker` runs python -m itsm_agent.workers.audit_pipeline; staging-parity execution pending (H6)"
 
   - id: CONTAINER-002
     description: "Consumer restart during processing recovers safely"
@@ -335,6 +340,8 @@ criteria:
     verification:
       type: fault_injection
       expected: no_duplicate_effects
+    status: IMPLEMENTED
+    evidence: "tests/fault_injection/test_audit_pipeline_lifecycle.py (attempt count continues after rebind); processing_records/inbox dedup"
 
   - id: CONTAINER-003
     description: "Consumer graceful shutdown handles in-flight work"
@@ -342,6 +349,8 @@ criteria:
     verification:
       type: fault_injection
       expected: graceful_shutdown
+    status: IMPLEMENTED
+    evidence: "tests/unit/test_audit_pipeline_routing.py (stop mid-message completes and ACKs); packaged process exits 0 on SIGTERM"
 
   # --- Resilience ---
   - id: RESIL-001
