@@ -23,24 +23,16 @@ from itsm_agent.adapters.messaging.nats_bus import (
     JetStreamPublisher,
     MessagingConfig,
 )
-from itsm_agent.adapters.persistence.audit_port import PsycopgAuditPort
 from itsm_agent.adapters.persistence.pool import PersistenceConfig, create_pool
 from itsm_agent.adapters.persistence.repositories import RepositoryBundle
-from itsm_agent.adapters.persistence.workflow_intents import WorkflowIntentStore
-from itsm_agent.application.commands import (
-    ExecutionLimits,
-    WorkflowDeps,
-)
+from itsm_agent.application.commands import WorkflowDeps
 from itsm_agent.application.worker import consume_one
-from itsm_agent.domain.policies import default_policy_snapshot
+from itsm_agent.application.worker_deps import build_simulated_workflow_deps
 from itsm_agent.observability.metrics import (
     observe_consumer_message,
     observe_workflow_duration,
 )
 from itsm_agent.observability.tracing import resolve_exporter_endpoint, setup_tracing
-from itsm_agent.simulators.infrastructure.reconciler import InfrastructureReconciler
-from itsm_agent.simulators.infrastructure.simulator import InfrastructureSimulator
-from itsm_agent.simulators.infrastructure.verifier import IndependentVerifier
 
 logger = logging.getLogger("itsm.worker")
 
@@ -107,144 +99,9 @@ class Worker:
         self._repos = RepositoryBundle(self._pool)
 
         # --- simulator-backed adapters (deterministic, simulated env) --------
-        sim = InfrastructureSimulator(seed=int(os.environ.get("ITSM_SIMULATOR_SEED", "42")))
-        sim.seed_service(
-            service_name="payments-api", environment="test", status="DOWN", restart_count=0
-        )
-        sim.seed_service(
-            service_name="checkout-api", environment="test", status="DOWN", restart_count=0
-        )
-        sim.seed_service(
-            service_name="search-api", environment="test", status="DOWN", restart_count=0
-        )
-
-        from itsm_agent.application.commands import ExecutorPort, VerifierPort
-
-        class SimExecutor(ExecutorPort):
-            def __init__(self, s: InfrastructureSimulator) -> None:
-                self.s = s
-
-            async def execute(self, proposal: Any, idempotency_key: str) -> Any:
-                from itsm_agent.domain.events import ToolResult
-
-                service = getattr(proposal, "service_name", "payments-api")
-                env = getattr(proposal, "environment", "test")
-                result = self.s.restart_service(
-                    service_name=service, environment=env, idempotency_key=idempotency_key
-                )
-                return ToolResult(
-                    action_attempt_id=__import__("uuid").uuid4(),
-                    idempotency_key=idempotency_key,
-                    status=result.status,
-                    result_code=result.result_code,
-                    summary="ok",
-                    observed_at=datetime.now(UTC),
-                    evidence_ids=[],
-                )
-
-        class SimVerifier(VerifierPort):
-            def __init__(self, s: InfrastructureSimulator) -> None:
-                self.s = s
-                self.v = IndependentVerifier(s)
-
-            async def verify(self, incident_id: Any, action_attempt_id: Any) -> Any:
-                from itsm_agent.domain.events import VerificationResult
-
-                obs = self.v.verify(
-                    service_name="payments-api", environment="test", predicate="service_healthy"
-                )
-                return VerificationResult(
-                    verification_id=__import__("uuid").uuid4(),
-                    incident_id=incident_id,
-                    action_attempt_id=action_attempt_id,
-                    predicate="service_healthy",
-                    passed=obs.passed,
-                    observed_state=obs.observed_state,
-                    evidence_id=__import__("uuid").uuid4(),
-                    verified_at=datetime.now(UTC),
-                    verifier_version=obs.verifier_version,
-                )
-
-        from itsm_agent.application.commands import ReconcilerPort
-
-        class SimReconciler(ReconcilerPort):
-            def __init__(self, s: InfrastructureSimulator) -> None:
-                self.r = InfrastructureReconciler(s)
-
-            async def reconcile(
-                self, proposal: Any, *, idempotency_key: str, action_attempt_id: Any
-            ) -> Any:
-                return self.r.reconcile(
-                    proposal,
-                    idempotency_key=idempotency_key,
-                    action_attempt_id=action_attempt_id,
-                )
-
-        from itsm_agent.application.commands import DiagnosticsPort
-
-        class FakeDiagnostics(DiagnosticsPort):
-            async def collect(self, incident: Any, max_calls: int) -> list[Any]:
-                from itsm_agent.domain.events import DiagnosticObservation
-
-                return [
-                    DiagnosticObservation(
-                        evidence_id=__import__("uuid").uuid4(),
-                        source="sim",
-                        kind="HEALTH_CHECK",
-                        observed_at=datetime.now(UTC),
-                        content_hash="0" * 64,
-                        sanitized_summary="unhealthy",
-                        structured_facts={"healthy": False},
-                        trust_level="SIMULATOR_OBSERVATION",
-                    )
-                ]
-
-        from itsm_agent.ports.model import ModelPort, TriageOutput
-
-        class FakeModel(ModelPort):
-            async def triage(self, request: Any) -> TriageOutput:
-                return TriageOutput(
-                    category="SERVICE_UNHEALTHY",
-                    suspected_failure_class="PROCESS_DOWN",
-                    urgency="HIGH",
-                    confidence=0.9,
-                    rationale="simulated triage",
-                )
-
-        class FakeApprovals:
-            async def create_request(
-                self,
-                incident_id: Any,
-                workflow_id: Any,
-                proposal_hash: str,
-                action_type: str,
-                resource_id: str,
-                parameters_hash: str,
-                requested_at: datetime,
-                expires_at: datetime,
-            ) -> Any:
-                raise RuntimeError("approval not expected in test env")
-
-            async def get_decision(self, approval_id: Any) -> None:
-                return None
-
-        class FakeClock:
-            def now(self) -> datetime:
-                return datetime.now(UTC)
-
-        self._deps = WorkflowDeps(
-            model=FakeModel(),
-            diagnostics=FakeDiagnostics(),
-            executor=SimExecutor(sim),
-            verifier=SimVerifier(sim),
-            reconciler=SimReconciler(sim),
-            intents=WorkflowIntentStore(self._repos.action_intents),
-            approvals=FakeApprovals(),
-            audit=PsycopgAuditPort(self._repos.audit),
-            clock=FakeClock(),
-            limits=ExecutionLimits(),
-            policy_snapshot=default_policy_snapshot(),
-        )
+        bundle = self._repos
+        assert bundle is not None
+        self._deps = build_simulated_workflow_deps(bundle)
 
         # --- NATS -----------------------------------------------------------
         mc = MessagingConfig(servers=(self.nats_url,), connect_timeout_seconds=5.0)

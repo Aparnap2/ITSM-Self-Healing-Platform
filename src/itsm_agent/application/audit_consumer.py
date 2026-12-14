@@ -26,6 +26,7 @@ from itsm_agent.domain.events import InvestigationRequest, SourceEvent
 from itsm_agent.domain.investigation_policy import should_investigate
 from itsm_agent.domain.models import EvidenceReference, Finding
 from itsm_agent.investigations.service import EvidenceFetcher
+from itsm_agent.ports.event_bus import ConsumedMessage
 from itsm_agent.privacy.redaction import redact_secrets
 
 logger = logging.getLogger(__name__)
@@ -301,7 +302,44 @@ async def consume_source_event(
     msgs = await consumer.fetch(timeout_seconds=timeout_seconds, batch=1)
     if not msgs:
         return "none"
-    message = msgs[0]
+    return await handle_source_message(
+        consumer=consumer,
+        message=msgs[0],
+        pool=pool,
+        findings_repo=findings_repo,
+        processing_repo=processing_repo,
+        approvals=approvals,
+        covered_sources=covered_sources,
+        source_coverage=source_coverage,
+        processing_version=processing_version,
+        clock_now=clock_now,
+        investigation_enabled=investigation_enabled,
+        investigation_service=investigation_service,
+        max_deliver=max_deliver,
+    )
+
+
+async def handle_source_message(
+    *,
+    consumer: JetStreamConsumer,
+    message: ConsumedMessage,
+    pool: Any,
+    findings_repo: PsycopgFindingRepository,
+    processing_repo: PsycopgProcessingRecordRepository,
+    approvals: list[object] | None = None,
+    covered_sources: object = None,
+    source_coverage: object = None,
+    processing_version: str = PROCESSING_VERSION,
+    clock_now: Callable[[], datetime],
+    investigation_enabled: bool = False,
+    investigation_service: Any | None = None,
+    max_deliver: int = 5,
+) -> str:
+    """Process one already-fetched message as a source-event envelope.
+
+    Split out of :func:`consume_source_event` so a single-durable dispatcher
+    can route a message without fetching it twice. Behaviour is unchanged.
+    """
     # --- validate envelope --------------------------------------------------
     try:
         raw = json.loads(message.payload.decode("utf-8"))
