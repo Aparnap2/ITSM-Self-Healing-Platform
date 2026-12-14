@@ -208,6 +208,68 @@ def check_migrations(report: Readiness) -> None:
     )
 
 
+def extract_durable_consumers(body: Any) -> list[str]:
+    """Collect durable consumer names from a NATS ``/jsz`` response.
+
+    NATS reports consumers in one of two places depending on version and on
+    whether the request asked for the account or the stream view:
+
+    * ``account_details[].consumer_detail[]`` — the account-level view;
+    * ``account_details[].stream_detail[].consumer_detail[]`` — NATS 2.12
+      returns the account-level list as ``null`` and nests the consumers under
+      each stream.
+
+    Both are accepted. Anything structurally unexpected raises ``ValueError``
+    so the caller fails closed rather than reporting an empty consumer list as
+    a passing topology.
+    """
+    if not isinstance(body, dict):
+        raise ValueError("response is not a JSON object")
+    accounts = body.get("account_details")
+    if accounts is None:
+        return []
+    if not isinstance(accounts, list):
+        raise ValueError("account_details is not a list")
+
+    names: list[str] = []
+    for account in accounts:
+        if not isinstance(account, dict):
+            raise ValueError("account entry is not an object")
+        groups: list[list[Any]] = []
+        account_level = account.get("consumer_detail")
+        if account_level is not None:
+            if not isinstance(account_level, list):
+                raise ValueError("consumer_detail is not a list")
+            groups.append(account_level)
+        stream_details = account.get("stream_detail")
+        if stream_details is not None:
+            if not isinstance(stream_details, list):
+                raise ValueError("stream_detail is not a list")
+            for stream in stream_details:
+                if not isinstance(stream, dict):
+                    raise ValueError("stream entry is not an object")
+                consumer_detail = stream.get("consumer_detail")
+                if consumer_detail is not None:
+                    if not isinstance(consumer_detail, list):
+                        raise ValueError("stream consumer_detail is not a list")
+                    groups.append(consumer_detail)
+        for group in groups:
+            for consumer in group:
+                if not isinstance(consumer, dict):
+                    raise ValueError("consumer entry is not an object")
+                config = consumer.get("config")
+                if config is not None and not isinstance(config, dict):
+                    raise ValueError("consumer config is not an object")
+                # NATS 2.12's summary view returns `config: null` and puts the
+                # durable name in the consumer's own `name`; the detailed view
+                # returns `config.durable_name`. Accept either, but never a
+                # nameless entry.
+                name = (config or {}).get("durable_name") or consumer.get("name")
+                if name:
+                    names.append(str(name))
+    return names
+
+
 async def check_jetstream(report: Readiness) -> None:
     url = _env("ITSM_NATS_MONITOR_URL", "http://127.0.0.1:8223") + "/jsz?consumers=true"
     try:
@@ -230,34 +292,7 @@ async def check_jetstream(report: Readiness) -> None:
     try:
         streams = int(body.get("streams") or 0)
         consumers = int(body.get("consumers") or 0)
-        if "account_details" in body and body.get("account_details") is not None:
-            accounts = body.get("account_details")
-            if not isinstance(accounts, list):
-                raise TypeError("account_details is not a list")
-        else:
-            accounts = []
-        durable_names: list[str] = []
-        for account in accounts:
-            if not isinstance(account, dict):
-                raise TypeError("account entry is not an object")
-            if "consumer_detail" in account and account.get("consumer_detail") is not None:
-                consumer_detail = account.get("consumer_detail")
-                if not isinstance(consumer_detail, list):
-                    raise TypeError("consumer_detail is not a list")
-            else:
-                consumer_detail = []
-            for consumer in consumer_detail:
-                if not isinstance(consumer, dict):
-                    raise TypeError("consumer entry is not an object")
-                if "config" in consumer and consumer.get("config") is not None:
-                    cfg = consumer.get("config")
-                    if not isinstance(cfg, dict):
-                        raise TypeError("consumer config is not an object")
-                else:
-                    cfg = {}
-                name = cfg.get("durable_name")
-                if name:
-                    durable_names.append(str(name))
+        durable_names = extract_durable_consumers(body)
     except (ValueError, TypeError, AttributeError, KeyError) as exc:
         report.add("nats jetstream", "FAIL", f"{url}: malformed response ({type(exc).__name__})")
         return
@@ -572,11 +607,11 @@ async def check_observability(report: Readiness) -> None:
 async def check_pipeline_processes(report: Readiness) -> None:
     """Verify durable consumer topology and outbox state.
 
-    NOTE: A durable consumer persisting in NATS does not prove the worker
-    process is alive. This check verifies that the durable consumer exists
-    with the correct name and configuration. Worker process liveness is NOT
-    yet verified (H4 is pending). If the consumer is absent, the check fails
-    even when the outbox is empty.
+    NOTE: the compose check proves the ``worker`` service is running, and this
+    check proves the durable consumer exists with the right configuration.
+    Neither proves the pipeline is draining events; that is asserted end to end
+    by the rehearsal (H6 / R10), not inferred from process liveness. If the
+    consumer is absent, the check fails even when the outbox is empty.
     """
     # Verify the durable consumer exists (topology check, not process liveness).
     nats_url = _env("ITSM_NATS_MONITOR_URL", "http://127.0.0.1:8223")
@@ -607,59 +642,15 @@ async def check_pipeline_processes(report: Readiness) -> None:
                 f"{consumer_url}: response is not a JSON object",
             )
             return
-        if "account_details" in body and body.get("account_details") is not None:
-            accounts = body.get("account_details")
-            if not isinstance(accounts, list):
-                report.add(
-                    "pipeline processes",
-                    "FAIL",
-                    f"{consumer_url}: account_details is not a list",
-                )
-                return
-        else:
-            accounts = []
-        durable_names: list[str] = []
-        for account in accounts:
-            if not isinstance(account, dict):
-                report.add(
-                    "pipeline processes",
-                    "FAIL",
-                    f"{consumer_url}: account entry is not an object",
-                )
-                return
-            if "consumer_detail" in account and account.get("consumer_detail") is not None:
-                consumer_detail = account.get("consumer_detail")
-                if not isinstance(consumer_detail, list):
-                    report.add(
-                        "pipeline processes",
-                        "FAIL",
-                        f"{consumer_url}: consumer_detail is not a list",
-                    )
-                    return
-            else:
-                consumer_detail = []
-            for consumer in consumer_detail:
-                if not isinstance(consumer, dict):
-                    report.add(
-                        "pipeline processes",
-                        "FAIL",
-                        f"{consumer_url}: consumer entry is not an object",
-                    )
-                    return
-                if "config" in consumer and consumer.get("config") is not None:
-                    cfg = consumer.get("config")
-                    if not isinstance(cfg, dict):
-                        report.add(
-                            "pipeline processes",
-                            "FAIL",
-                            f"{consumer_url}: consumer config is not an object",
-                        )
-                        return
-                else:
-                    cfg = {}
-                name = cfg.get("durable_name")
-                if name:
-                    durable_names.append(str(name))
+        try:
+            durable_names = extract_durable_consumers(body)
+        except (ValueError, TypeError) as exc:
+            report.add(
+                "pipeline processes",
+                "FAIL",
+                f"{consumer_url}: malformed consumer topology ({type(exc).__name__})",
+            )
+            return
         if "itsm-workflow" not in durable_names:
             report.add(
                 "pipeline processes",
