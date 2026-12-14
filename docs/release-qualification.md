@@ -172,6 +172,22 @@ live state), **VERIFIED** (this record establishes the claim for this SHA).
 | R10 | End-to-end execution on the integrated SHA | **VERIFIED** (demo scope) | Real Compose topology (PostgreSQL, NATS, API, worker, relay, retention, Mockoon, identity simulator, OTel, Prometheus), no mocks for infra; rehearsal + recovery + JUnit below. |
 | R11 | Screenshot evidence of running state | **CAPTURED** | 12 live captures from the running stack (`capture/manifest.json`); each is a genuine PNG with recorded dimensions, digest and browser version. A screenshot proves visible state at capture, not backend correctness. |
 
+**Verdicts for `b7b9da4`:**
+
+- **`CI_QUALIFIED` — PASS.** Run `49222387644`: 15/15 required jobs, 940
+  unique tests, 0 failures, 0 skips, every artifact stamp matching this SHA.
+- **`DEMO_QUALIFIED` — PASS, for this SHA only.** The rehearsal artifact
+  satisfies every disqualifier in "Rehearsal qualification" (SHA match, OIDC,
+  1 model call ≤ 3, bundle 200, grounded citations, two distinct reviewers with
+  `RESOLVED` then `VERIFIED`, investigation left the status unchanged, final
+  `VERIFIED`, no secret, machine-produced), and R10 + R11 are both present.
+  It says nothing about any other commit.
+- **`STAGING_READY` — NOT CLAIMED.** The staging-equivalent stack was brought
+  up from this commit (`make demo-up`: OIDC only, no HMAC bypass, constrained
+  runtime role, pinned simulator CA), but the staging workflows do not exist
+  and no integrated secret-in-logs inspection was run; no claim is made.
+- **Independent human review (H7) — NOT SATISFIED.** See limitations.
+
 #### R10: end-to-end execution
 
 `sequence.json` records every step's exit code: provision 0, rehearsal 0,
