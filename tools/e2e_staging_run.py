@@ -616,6 +616,26 @@ async def _post_signed_webhook(
     return {"status_code": response.status_code, "body": response.text[:500]}
 
 
+def _the_proposal_this_run_wrote(before: set[Any], after: Sequence[Any]) -> Any | None:
+    """Return the one proposal row that appeared during this run.
+
+    The ledger is append-only and ordered oldest-first, so indexing the list
+    reports an earlier run's model output whenever the finding is reused. The
+    only defensible answer is the row that was not there before the call.
+
+    Exactly zero is ``None`` (the model produced nothing); more than one is a
+    defect that must fail the rehearsal, because the report could not say which
+    proposal belongs to the evidence it describes.
+    """
+    fresh = [record for record in after if getattr(record, "id", None) not in before]
+    if len(fresh) > 1:
+        raise StagingRunError(
+            f"investigation wrote {len(fresh)} proposals for one finding; "
+            "the report cannot say which one this run produced"
+        )
+    return fresh[0] if fresh else None
+
+
 async def _wait_for_finding(
     repositories: RepositoryBundle,
     tenant_id: UUID,
@@ -767,6 +787,17 @@ async def run_staging(options: StagingOptions) -> tuple[dict[str, Any], int]:
         investigation_status = "SKIPPED"
         proposal: InvestigationProposal | None = None
         if should_investigate(finding, enabled=True):
+            # The proposal ledger is append-only and ordered oldest-first, so
+            # "the first proposal for this finding" is whichever run touched it
+            # first — not this one. Snapshot the ids before the call and take
+            # exactly the row that appears: a reused finding must not make the
+            # report describe an earlier run's model output.
+            before = {
+                record.id
+                for record in await repositories.investigation.list_proposals_for_finding(
+                    options.tenant_id, finding.id
+                )
+            }
             service = InvestigationService(
                 repositories.investigation,
                 model=budgeted,
@@ -778,18 +809,19 @@ async def run_staging(options: StagingOptions) -> tuple[dict[str, Any], int]:
                 evidence_snapshot_ids=(source_event.event_id,),
                 requested_by="staging-e2e-runner",
             )
-            proposals = await repositories.investigation.list_proposals_for_finding(
+            after = await repositories.investigation.list_proposals_for_finding(
                 options.tenant_id, finding.id
             )
-            if proposals:
+            proposal_record = _the_proposal_this_run_wrote(before, after)
+            if proposal_record is not None:
                 proposal = InvestigationProposal(
-                    investigation_id=proposals[0].request_id,
-                    hypothesis=proposals[0].hypothesis,
-                    supporting_evidence=list(proposals[0].supporting_evidence),
-                    contradicting_evidence=list(proposals[0].contradicting_evidence),
-                    missing_evidence=list(proposals[0].missing_evidence),
-                    uncertainty=proposals[0].uncertainty,
-                    recommended_disposition=proposals[0].recommended_disposition,
+                    investigation_id=proposal_record.request_id,
+                    hypothesis=proposal_record.hypothesis,
+                    supporting_evidence=list(proposal_record.supporting_evidence),
+                    contradicting_evidence=list(proposal_record.contradicting_evidence),
+                    missing_evidence=list(proposal_record.missing_evidence),
+                    uncertainty=proposal_record.uncertainty,
+                    recommended_disposition=proposal_record.recommended_disposition,
                     model_version=options.groq_model,
                     prompt_version="investigation-v1",
                 )

@@ -768,3 +768,35 @@ async def test_wait_for_finding_refuses_an_unrelated_finding() -> None:
         repositories, tenant, source_event_id=uuid.uuid4(), timeout_seconds=0.1
     )
     assert found is None
+
+
+# ---------------------------------------------------------------------------
+# The proposal ledger is append-only and oldest-first. On a reused finding the
+# report used to describe the *first* proposal ever recorded, i.e. an earlier
+# run's model output. Only the row that appeared during this call is evidence.
+# ---------------------------------------------------------------------------
+
+
+def test_the_proposal_this_run_wrote_ignores_earlier_rows() -> None:
+    older = SimpleNamespace(id=uuid.uuid4(), hypothesis="an earlier run")
+    current = SimpleNamespace(id=uuid.uuid4(), hypothesis="this run")
+
+    chosen = runner._the_proposal_this_run_wrote(  # noqa: SLF001
+        {older.id}, [older, current]
+    )
+
+    assert chosen is current
+
+
+def test_the_proposal_this_run_wrote_is_none_when_nothing_was_written() -> None:
+    older = SimpleNamespace(id=uuid.uuid4())
+
+    assert runner._the_proposal_this_run_wrote({older.id}, [older]) is None  # noqa: SLF001
+
+
+def test_two_new_proposals_fail_the_rehearsal_instead_of_picking_one() -> None:
+    first = SimpleNamespace(id=uuid.uuid4())
+    second = SimpleNamespace(id=uuid.uuid4())
+
+    with pytest.raises(runner.StagingRunError):  # noqa: SLF001
+        runner._the_proposal_this_run_wrote(set(), [first, second])  # noqa: SLF001
