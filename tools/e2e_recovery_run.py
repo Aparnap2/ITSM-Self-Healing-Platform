@@ -61,6 +61,12 @@ ISOLATION_EXPECTATIONS: dict[str, int] = {
     "no_credentials": 401,
 }
 
+#: The tenant `provision_reviewer` authorizes `reviewer-a` for. The isolation
+#: probe needs a tenant the reviewer is actually a member of; a freshly created
+#: tenant has no reviewer authorization by design, so it would 403 for the
+#: wrong reason and prove nothing about isolation.
+DEMO_TENANT = UUID("11111111-1111-1111-1111-111111111111")
+
 
 class RecoveryRunError(RuntimeError):
     """The recovery scenario could not be completed."""
@@ -135,6 +141,7 @@ class RecoveryOptions:
     tenant_id: UUID
     poll_seconds: float = 60.0
     restart_consumer: bool = True
+    isolation_tenant: UUID = DEMO_TENANT
 
     @property
     def dsn(self) -> str:
@@ -332,10 +339,10 @@ async def run_recovery(options: RecoveryOptions) -> tuple[dict[str, Any], int]:
             foreign = uuid.uuid4()
             observed: dict[str, int | None] = {}
             for case, tenant, token in (
-                ("own_tenant", options.tenant_id, tokens["reviewer"]),
+                ("own_tenant", options.isolation_tenant, tokens["reviewer"]),
                 ("foreign_tenant", foreign, tokens["reviewer"]),
-                ("unknown_principal", options.tenant_id, tokens["intruder"]),
-                ("no_credentials", options.tenant_id, None),
+                ("unknown_principal", options.isolation_tenant, tokens["intruder"]),
+                ("no_credentials", options.isolation_tenant, None),
             ):
                 headers = {"authorization": f"Bearer {token}"} if token else {}
                 try:
@@ -416,6 +423,11 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     )
     parser.add_argument("--report", required=True)
     parser.add_argument("--tenant", default="")
+    parser.add_argument(
+        "--isolation-tenant",
+        default=str(DEMO_TENANT),
+        help="tenant the reviewer is authorized for, used for the own-tenant probe",
+    )
     parser.add_argument("--poll-seconds", type=float, default=60.0)
     parser.add_argument(
         "--no-restart",
@@ -435,6 +447,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         tenant_id=tenant,
         poll_seconds=args.poll_seconds,
         restart_consumer=args.restart_consumer,
+        isolation_tenant=UUID(args.isolation_tenant),
     )
     try:
         report, code = asyncio.run(run_recovery(options))
