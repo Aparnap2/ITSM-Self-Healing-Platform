@@ -866,3 +866,34 @@ def test_the_report_carries_the_artifact_fields_the_qualification_requires() -> 
     # Nothing was invented for the proposal-derived fields.
     assert report["investigation"]["model_version"] is None
     assert report["investigation"]["prompt_version"] is None
+
+
+# ---------------------------------------------------------------------------
+# One investigation appends two request rows (canonical REQUESTED + terminal).
+# The report must name the canonical one, and say "unknown" when it cannot.
+# ---------------------------------------------------------------------------
+
+
+def test_the_request_this_run_wrote_is_the_canonical_row() -> None:
+    older = SimpleNamespace(id=uuid.uuid4(), status="COMPLETED")
+    canonical = SimpleNamespace(id=uuid.uuid4(), status="REQUESTED")
+    terminal = SimpleNamespace(id=uuid.uuid4(), status="COMPLETED")
+
+    chosen = runner._the_request_this_run_wrote(  # noqa: SLF001
+        {older.id}, [older, canonical, terminal]
+    )
+
+    assert chosen == str(canonical.id)
+
+
+def test_no_canonical_row_is_unknown_not_the_terminal_one() -> None:
+    terminal = SimpleNamespace(id=uuid.uuid4(), status="FAILED")
+
+    assert runner._the_request_this_run_wrote(set(), [terminal]) is None  # noqa: SLF001
+
+
+def test_two_canonical_rows_are_unknown_not_a_guess() -> None:
+    first = SimpleNamespace(id=uuid.uuid4(), status="REQUESTED")
+    second = SimpleNamespace(id=uuid.uuid4(), status="REQUESTED")
+
+    assert runner._the_request_this_run_wrote(set(), [first, second]) is None  # noqa: SLF001
