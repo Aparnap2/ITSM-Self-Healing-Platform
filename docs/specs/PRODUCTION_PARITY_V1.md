@@ -29,7 +29,7 @@ The staging environment must exercise the actual application components and oper
 | Investigation | Optional LLM adapter | Evidence-grounded advisory investigation |
 | Observability | OpenTelemetry | Traces, metrics, structured logs |
 
-Processes: API (`python -m itsm_agent.api`), outbox relay (`python -m itsm_agent.workers.relay`), audit consumer (`python -m itsm_agent.workers.audit_consumer`), remediation consumer (`python -m itsm_agent.workers.consumer`), retention scheduler (`python -m itsm_agent.workers.retention`).
+Processes: API (`python -m itsm_agent.api`), outbox relay (`python -m itsm_agent.workers.relay`), audit pipeline (`python -m itsm_agent.workers.audit_pipeline`; the compose `worker` service and the single durable consumer for `ITSM_EVENTS`), retention scheduler (`python -m itsm_agent.workers.retention`). The remediation-only (`python -m itsm_agent.workers.consumer`) and detection-only (`python -m itsm_agent.workers.audit_consumer`) entrypoints remain for isolated use but cannot run alongside the pipeline, because NATS permits one consumer per subject on a work-queue stream.
 
 **Prohibited without approval:** Kubernetes, Kafka, Redis, Temporal, microservices, additional databases, additional observability platforms.
 
@@ -191,8 +191,9 @@ Requirements:
 |---------|-----------|-------------------|
 | API | `python -m itsm_agent.api` | HTTP readiness + metrics |
 | Outbox relay | `python -m itsm_agent.workers.relay` | Process health + backlog |
-| Audit consumer | `python -m itsm_agent.workers.audit_consumer` | Durable subscription + progress |
-| Remediation consumer | `python -m itsm_agent.workers.consumer` | Durable subscription + progress |
+| Audit pipeline | `python -m itsm_agent.workers.audit_pipeline` | Durable subscription + progress; routes by envelope `event_type` |
+| Remediation consumer (standalone) | `python -m itsm_agent.workers.consumer` | Durable subscription + progress; cannot run alongside the pipeline |
+| Detection consumer (standalone) | `python -m itsm_agent.workers.audit_consumer` | Durable subscription + progress; cannot run alongside the pipeline |
 | Retention scheduler | `python -m itsm_agent.workers.retention` | Process health |
 | OTel Collector | (container) | Collector health + telemetry verification |
 | Prometheus | (container) | Target health + queryable metrics |
@@ -349,7 +350,7 @@ After that, the baseline is frozen. A new audit may identify risks, but it does 
 - **Test counts at 3e3a2a0:** 557 unit, 57 contract, 45 security, 20 fault-injection, 161 integration, 24 scenarios, 12 e2e = 876 total.
 - **CI:** 15/15 green on run 44903863383.
 - **Independent human review:** NOT SATISFIED.
-- **Container-managed audit consumer:** NOT RUN (in-process only).
+- **Container-managed audit consumer:** implemented (H4). The compose `worker` service runs `python -m itsm_agent.workers.audit_pipeline`, which owns the single durable consumer and routes both event kinds. Container-level staging-parity execution and requalification are pending (H6).
 - **System outbox rows with tenant_id IS NULL:** 9 undrained.
 - **OIDC transient:** unexplained.
 

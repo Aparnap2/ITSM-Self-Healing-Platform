@@ -109,19 +109,24 @@ Record, per-criterion verdicts and captured evidence:
   service. It leases due requests, honors legal holds, and marks retry
   exhaustion `FAILED`; raw evidence is tombstoned rather than removed from
   external object storage.
-- No pagination, no finding status transitions (decisions are append-only
-  annotations), and no management API for principals, roles, or tenants.
+- No pagination, no finding status transitions beyond the append-only
+  decision lifecycle (migration 015), and no management API for principals,
+  roles, or tenants.
 - Forced RLS covers the audit domain plus the incident/workflow/action/
   approval/audit tables added by `migrations/011_tenant_owned_workflow.sql`;
   it does not cover tables outside that set.
-- Packaged process entrypoints exist for the API
-  (`python -m itsm_agent.api`), the consumer
-  (`python -m itsm_agent.workers.consumer`, the image CMD), and the outbox
-  relay (`python -m itsm_agent.workers.relay`). The compose stack wires all
-  three against the constrained `itsm_app` role. The security-audit detection
-  consumer (`python -m itsm_agent.workers.audit_consumer`) is not a compose
-  service: it binds the same durable consumer as `worker`, so the rehearsal
-  drives it in-process (`make demo-run`) and stops `worker` first.
+- Packaged process entrypoints exist for the API (`python -m itsm_agent.api`),
+  the audit pipeline (`python -m itsm_agent.workers.audit_pipeline`), and the
+  outbox relay (`python -m itsm_agent.workers.relay`). The compose stack wires
+  them against the constrained `itsm_app` role. The `worker` service runs the
+  audit pipeline, which owns the single durable consumer (`itsm-workflow`) for
+  `ITSM_EVENTS` and routes each relay envelope by `event_type`:
+  `IncidentCreated` to the remediation workflow, everything else to
+  deterministic detection. NATS allows only one consumer per subject on a
+  work-queue stream, so the remediation-only
+  (`python -m itsm_agent.workers.consumer`) and detection-only
+  (`python -m itsm_agent.workers.audit_consumer`) entrypoints remain usable on
+  their own but cannot run alongside the pipeline.
 - The Jira Service Management adapter is not implemented; Mockoon remains
   the audited acceptance connector for ITSM.
 - No production deployment has been validated. Nothing here is "production
@@ -156,7 +161,7 @@ tests/               unit, contract, integration, security,
                      fault_injection, scenarios, e2e
 evals/               evaluation datasets and generated reports
 docs/                architecture, ADRs, runbooks, API contracts
-migrations/          forward-only PostgreSQL migrations (001-006)
+migrations/          forward-only PostgreSQL migrations (001-017)
 ci/                  NATS server config used by CI and local integration runs
 ```
 
@@ -278,17 +283,24 @@ uv run ruff format --check . && uv run ruff check . && uv run mypy src tests
 Set `ITSM_POSTGRES_DSN` and `ITSM_NATS_URL`, then:
 
 ```bash
-python -m itsm_agent.workers.consumer
+python -m itsm_agent.workers.audit_pipeline
 ```
 
 Environment: `ITSM_POSTGRES_DSN`/`DATABASE_URL`,
-`ITSM_NATS_URL`/`NATS_URL`, `ITSM_WORKER_CONCURRENCY` (default 4),
-`ITSM_WORKER_SHUTDOWN_TIMEOUT` (default 30), `ITSM_SIMULATOR_SEED`
-(default 42). The worker subscribes to `itsm.events.>` on the `ITSM_EVENTS`
-stream (durable consumer `itsm-workflow`), ACKs only after durable
-processing, NAKs transient failures, and dead-letters poison messages.
-The security-audit detection consumer is composed the same way and still has
-no packaged entrypoint (see limitations).
+`ITSM_NATS_URL`/`NATS_URL`, `ITSM_AUDIT_COVERED_SOURCES`,
+`ITSM_AUDIT_FETCH_TIMEOUT_SECONDS`, `ITSM_AUDIT_POLL_SECONDS`,
+`ITSM_AUDIT_SHUTDOWN_SECONDS`, and `ITSM_SIMULATOR_SEED` (default 42).
+The investigation stage is off unless `ITSM_INVESTIGATION_ENABLED=true`, and
+enabling it without `ITSM_GROQ_API_KEY` fails startup closed. The audit
+pipeline subscribes to `itsm.events.>` on the `ITSM_EVENTS` stream (durable
+consumer `itsm-workflow`) and routes by the relay envelope `event_type`. It
+ACKs only after durable processing, NAKs transient failures within a bounded
+attempt cap (5 for source events, 3 for incidents), and dead-letters poison
+messages. Startup binds an existing durable consumer instead of recreating it,
+so a restart resumes the delivery-attempt count.
+`python -m itsm_agent.workers.consumer` (remediation only) and
+`python -m itsm_agent.workers.audit_consumer` (detection only) remain
+available for isolated use.
 
 ### Running the API, outbox relay, and retention scheduler
 
