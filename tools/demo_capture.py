@@ -67,6 +67,7 @@ VIEW_SCENARIOS: dict[str, str] = {
     "26-unknown-principal-rejected.png": "R11-VIEW-07 unknown principal rejected",
     "27-no-credentials-rejected.png": "R11-VIEW-08 missing credentials rejected",
     "28-prometheus-targets-after-restart.png": "R11-VIEW-09 scrape targets after restart",
+    "29-empty-findings-list.png": "R11-VIEW-10 empty findings list",
 }
 
 
@@ -432,7 +433,11 @@ def _screenshots(out: Path, phase: str) -> list[dict[str, Any]]:
 
 
 async def _view_screenshots(
-    out: Path, *, tenant: UUID, finding_id: str | None
+    out: Path,
+    *,
+    tenant: UUID,
+    finding_id: str | None,
+    empty_tenant: UUID | None = None,
 ) -> list[dict[str, Any]]:
     """Capture the live domain surfaces a reviewer would otherwise use a UI for.
 
@@ -553,6 +558,26 @@ async def _view_screenshots(
             token=None,
             expected=200,
         )
+        if empty_tenant is not None:
+            # The empty state is a state, not an absence: the list must answer
+            # 200 with [] for an authorized reviewer of a tenant with no
+            # findings. A 403 or a non-empty body is a different claim.
+            empty_url = f"{api}/v1/findings?tenant_id={empty_tenant}"
+            try:
+                response = await client.get(
+                    empty_url, headers={"authorization": f"Bearer {reviewer}"}
+                )
+                observed_empty: int | None = response.status_code
+                body = response.json() if observed_empty == 200 else None
+            except (httpx.HTTPError, ValueError):
+                observed_empty, body = None, None
+            expectations["29-empty-findings-list.png"] = {
+                "expected_status": 200,
+                "observed_status": observed_empty,
+                "match": observed_empty == 200,
+                "empty": body == [],
+                "detail": json.dumps(body)[:200],
+            }
 
     shots: list[dict[str, Any]] = []
     with _authed_proxy(api, reviewer) as proxied:
@@ -623,6 +648,15 @@ async def _view_screenshots(
             "live scrape targets after consumer restarted",
         )
     )
+    if empty_tenant is not None:
+        with _authed_proxy(api, reviewer) as proxied:
+            shots.append(
+                _screenshot(
+                    f"{proxied}/v1/findings?tenant_id={empty_tenant}",
+                    out / "29-empty-findings-list.png",
+                    "authorized reviewer, tenant with no findings: empty state",
+                )
+            )
 
     # Fold the assertion into the capture. A view whose status is wrong is a
     # failed view even if the pixels were written.
@@ -643,6 +677,13 @@ def _apply_expectations(
                 shot["note"] = (
                     f"{shot['note']}; expected HTTP {expectation.get('expected_status')}, "
                     f"observed {expectation.get('observed_status')}"
+                )
+        elif expectation.get("empty") is False:
+            # A 200 with content is not the empty state, whatever the pixels show.
+            shot["status"] = "FAIL"
+            if shot.get("note") is not None:
+                shot["note"] = (
+                    f"{shot['note']}; expected an empty list, got {expectation.get('detail')}"
                 )
     return shots
 
@@ -792,7 +833,12 @@ async def main_async(args: argparse.Namespace) -> int:
     views: list[dict[str, Any]] = []
     if want_views:
         views = await _view_screenshots(
-            out, tenant=tenant, finding_id=str(getattr(args, "finding_id", "") or "") or None
+            out,
+            tenant=tenant,
+            finding_id=str(getattr(args, "finding_id", "") or "") or None,
+            empty_tenant=(
+                UUID(str(args.empty_tenant)) if getattr(args, "empty_tenant", "") else None
+            ),
         )
 
     # Provenance. Each field is either determined or ``None``; nothing here is
@@ -918,6 +964,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--tenant", default=str(DEMO_TENANT))
     parser.add_argument("--finding-id", default="")
+    parser.add_argument(
+        "--empty-tenant",
+        default="",
+        help="a tenant the reviewer may read that has no findings, for the empty-state capture",
+    )
     parser.add_argument("--e2e-report", default="")
     parser.add_argument(
         "--e2e-result",

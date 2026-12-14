@@ -446,7 +446,11 @@ async def test_a_views_capture_without_a_browser_exits_two(
         return {}
 
     async def not_run(
-        _out: Path, *, tenant: UUID, finding_id: str | None
+        _out: Path,
+        *,
+        tenant: UUID,
+        finding_id: str | None,
+        empty_tenant: UUID | None = None,
     ) -> list[dict[str, object]]:
         return [{"file": "20-findings-list.png", "status": "NOT RUN", "note": "no browser"}]
 
@@ -471,3 +475,39 @@ async def test_a_views_capture_without_a_browser_exits_two(
     code = await capture_module.main_async(args)
 
     assert code == 2
+
+
+def test_a_non_empty_list_is_not_the_empty_state(capture_module: ModuleType) -> None:
+    """200 with content is a different claim from 200 with []; pixels can't tell."""
+    shots = [{"file": "29-empty-findings-list.png", "status": "PASS", "note": "empty"}]
+    expectations = {
+        "29-empty-findings-list.png": {
+            "expected_status": 200,
+            "observed_status": 200,
+            "match": True,
+            "empty": False,
+            "detail": '[{"id": "f-1"}]',
+        }
+    }
+
+    result = capture_module._apply_expectations(shots, expectations)
+
+    assert result[0]["status"] == "FAIL"
+    assert "expected an empty list" in result[0]["note"]
+
+
+def test_a_200_empty_list_is_the_empty_state(capture_module: ModuleType) -> None:
+    shots = [{"file": "29-empty-findings-list.png", "status": "PASS", "note": "empty"}]
+    expectations = {
+        "29-empty-findings-list.png": {
+            "expected_status": 200,
+            "observed_status": 200,
+            "match": True,
+            "empty": True,
+            "detail": "[]",
+        }
+    }
+
+    result = capture_module._apply_expectations(shots, expectations)
+
+    assert result[0]["status"] == "PASS"
