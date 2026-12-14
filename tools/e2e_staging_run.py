@@ -618,6 +618,23 @@ async def _post_signed_webhook(
     return {"status_code": response.status_code, "body": response.text[:500]}
 
 
+def _the_request_this_run_wrote(before: set[Any], after: Sequence[Any]) -> str | None:
+    """Return the id of the canonical request row written during this run.
+
+    The ledger is append-only, and one investigation appends two rows: the
+    canonical ``REQUESTED`` row (whose id is the investigation id) and then a
+    terminal row under its own id. "The new row" is therefore ambiguous, and
+    "the first new row" would rely on insertion order rather than on what the
+    row says. The canonical row is the one with status ``REQUESTED``; exactly
+    one must exist, or the answer is unknown rather than guessed.
+    """
+    fresh = [record for record in after if getattr(record, "id", None) not in before]
+    canonical = [record for record in fresh if getattr(record, "status", None) == "REQUESTED"]
+    if len(canonical) != 1:
+        return None
+    return str(canonical[0].id)
+
+
 def _the_proposal_this_run_wrote(before: set[Any], after: Sequence[Any]) -> Any | None:
     """Return the one proposal row that appeared during this run.
 
@@ -827,10 +844,7 @@ async def run_staging(options: StagingOptions) -> tuple[dict[str, Any], int]:
             requests_after = await repositories.investigation.list_requests_for_finding(
                 options.tenant_id, finding.id
             )
-            fresh_requests = [
-                record for record in requests_after if record.id not in requests_before
-            ]
-            request_id = str(fresh_requests[0].id) if len(fresh_requests) == 1 else None
+            request_id = _the_request_this_run_wrote(requests_before, requests_after)
             proposal_record = _the_proposal_this_run_wrote(before, after)
             if proposal_record is not None:
                 proposal = InvestigationProposal(
