@@ -1,0 +1,44 @@
+# CI Verification Summary
+
+- **Commit under test:** `b7b9da4fa2d8e4d09623f44c8b40cd04679a33b9`
+- **Run:** `49222387644` — attempt `1`
+- **PR head SHA:** `n/a (push run)`
+- **Required jobs:** 15 — all required
+- **Owner-marked optional jobs:** none
+- **Artifact retention:** 30 days — expires 2027-01-13 06:06 UTC
+
+## Required job results
+
+| Job | Result | Verdict |
+| --- | --- | --- |
+| `lint` | `success` | PASS — success |
+| `typecheck` | `success` | PASS — success |
+| `secret-scan` | `success` | PASS — success |
+| `workflow-security` | `success` | PASS — success |
+| `supply-chain` | `success` | PASS — success |
+| `unit-tests` | `success` | PASS — success |
+| `contract-tests` | `success` | PASS — success |
+| `security-invariants` | `success` | PASS — success |
+| `build` | `success` | PASS — success |
+| `dast` | `success` | PASS — success |
+| `integration-tests` | `success` | PASS — success |
+| `fault-injection-tests` | `success` | PASS — success |
+| `e2e-tests` | `success` | PASS — success |
+| `scenarios` | `success` | PASS — success |
+
+## Mandatory test suites
+
+| Area | Collected | Tests | Failed | Errors | Skipped | Executed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Unit | 655 | 655 | 0 | 0 | 0 | 655 |
+| Contract | 57 | 57 | 0 | 0 | 0 | 57 |
+| Security & Invariant | 58 | 58 | 0 | 0 | 0 | 58 |
+| Integration | 180 | 180 | 0 | 0 | 0 | 180 |
+| Fault Injection | 22 | 22 | 0 | 0 | 0 | 22 |
+| Scenarios | 24 | 24 | 0 | 0 | 0 | 24 |
+| E2E | 12 | 12 | 0 | 0 | 0 | 12 |
+
+- Unique tests across reports: **940**
+- Failures + errors: **0**
+- Skipped tests: **0**
+

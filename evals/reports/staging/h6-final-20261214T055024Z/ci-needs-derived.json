@@ -1,0 +1,62 @@
+{
+  "lint": {
+    "result": "success",
+    "outputs": {}
+  },
+  "workflow-security": {
+    "result": "success",
+    "outputs": {}
+  },
+  "typecheck": {
+    "result": "success",
+    "outputs": {}
+  },
+  "secret-scan": {
+    "result": "success",
+    "outputs": {}
+  },
+  "contract-tests": {
+    "result": "success",
+    "outputs": {}
+  },
+  "supply-chain": {
+    "result": "success",
+    "outputs": {}
+  },
+  "unit-tests": {
+    "result": "success",
+    "outputs": {}
+  },
+  "security-invariants": {
+    "result": "success",
+    "outputs": {}
+  },
+  "build": {
+    "result": "success",
+    "outputs": {}
+  },
+  "dast": {
+    "result": "success",
+    "outputs": {}
+  },
+  "integration-tests": {
+    "result": "success",
+    "outputs": {}
+  },
+  "e2e-tests": {
+    "result": "success",
+    "outputs": {}
+  },
+  "fault-injection-tests": {
+    "result": "success",
+    "outputs": {}
+  },
+  "scenarios": {
+    "result": "success",
+    "outputs": {}
+  },
+  "ci-summary": {
+    "result": "success",
+    "outputs": {}
+  }
+}

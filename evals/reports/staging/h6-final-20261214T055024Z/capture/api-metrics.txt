@@ -1,0 +1,252 @@
+# HELP itsm_queue_depth Depth of a bounded work queue (outbox rows pending, JetStream messages pending)
+# TYPE itsm_queue_depth gauge
+# HELP itsm_outbox_backlog Outbox rows that are still pending publication to the broker
+# TYPE itsm_outbox_backlog gauge
+itsm_outbox_backlog 0.0
+# HELP itsm_outbox_published_total Outbox rows published to the broker, by outcome
+# TYPE itsm_outbox_published_total counter
+# HELP itsm_consumer_messages_total Broker messages handled by a consumer, by bounded outcome
+# TYPE itsm_consumer_messages_total counter
+# HELP itsm_event_age_seconds Age of a broker message at the moment it was delivered to the consumer
+# TYPE itsm_event_age_seconds histogram
+itsm_event_age_seconds_bucket{le="1.0"} 0.0
+itsm_event_age_seconds_bucket{le="5.0"} 0.0
+itsm_event_age_seconds_bucket{le="15.0"} 0.0
+itsm_event_age_seconds_bucket{le="60.0"} 0.0
+itsm_event_age_seconds_bucket{le="300.0"} 0.0
+itsm_event_age_seconds_bucket{le="900.0"} 0.0
+itsm_event_age_seconds_bucket{le="3600.0"} 0.0
+itsm_event_age_seconds_bucket{le="+Inf"} 0.0
+itsm_event_age_seconds_count 0.0
+itsm_event_age_seconds_sum 0.0
+# HELP itsm_event_age_seconds_created Age of a broker message at the moment it was delivered to the consumer
+# TYPE itsm_event_age_seconds_created gauge
+itsm_event_age_seconds_created 1.7972224952444773e+09
+# HELP itsm_consumer_lag_seconds Delivery lag of the most recently delivered broker message
+# TYPE itsm_consumer_lag_seconds gauge
+itsm_consumer_lag_seconds 0.0
+# HELP itsm_batch_size Number of messages in the most recent broker fetch
+# TYPE itsm_batch_size gauge
+itsm_batch_size 0.0
+# HELP itsm_adapter_retries_total Bounded adapter retry attempts
+# TYPE itsm_adapter_retries_total counter
+# HELP itsm_retry_total Bounded redelivery or republish retries
+# TYPE itsm_retry_total counter
+# HELP itsm_dlq_total Messages dead-lettered after bounded redelivery was exhausted
+# TYPE itsm_dlq_total counter
+# HELP itsm_tool_errors_total Tool and adapter errors by bounded result code
+# TYPE itsm_tool_errors_total counter
+# HELP itsm_ingestion_events_total Ingestion webhook outcomes
+# TYPE itsm_ingestion_events_total counter
+itsm_ingestion_events_total{outcome="accepted"} 5.0
+# HELP itsm_ingestion_events_created Ingestion webhook outcomes
+# TYPE itsm_ingestion_events_created gauge
+itsm_ingestion_events_created{outcome="accepted"} 1.7972229586211414e+09
+# HELP itsm_api_requests_total API requests handled, by route template, method and status class
+# TYPE itsm_api_requests_total counter
+itsm_api_requests_total{method="GET",route="healthz",status_class="2xx"} 1523.0
+itsm_api_requests_total{method="GET",route="findings_list",status_class="2xx"} 22.0
+itsm_api_requests_total{method="GET",route="findings_list",status_class="4xx"} 58.0
+itsm_api_requests_total{method="GET",route="metrics",status_class="2xx"} 341.0
+itsm_api_requests_total{method="POST",route="ingestion_webhook",status_class="2xx"} 5.0
+itsm_api_requests_total{method="GET",route="finding_bundle",status_class="2xx"} 16.0
+itsm_api_requests_total{method="POST",route="finding_transition",status_class="4xx"} 6.0
+itsm_api_requests_total{method="GET",route="finding_transitions",status_class="2xx"} 11.0
+itsm_api_requests_total{method="POST",route="finding_transition",status_class="2xx"} 9.0
+itsm_api_requests_total{method="GET",route="finding_detail",status_class="2xx"} 6.0
+itsm_api_requests_total{method="GET",route="finding_decisions",status_class="2xx"} 6.0
+itsm_api_requests_total{method="GET",route="other",status_class="4xx"} 16.0
+# HELP itsm_api_requests_created API requests handled, by route template, method and status class
+# TYPE itsm_api_requests_created gauge
+itsm_api_requests_created{method="GET",route="healthz",status_class="2xx"} 1.797222495244676e+09
+itsm_api_requests_created{method="GET",route="findings_list",status_class="2xx"} 1.7972224964261866e+09
+itsm_api_requests_created{method="GET",route="findings_list",status_class="4xx"} 1.797222496433907e+09
+itsm_api_requests_created{method="GET",route="metrics",status_class="2xx"} 1.7972224964671764e+09
+itsm_api_requests_created{method="POST",route="ingestion_webhook",status_class="2xx"} 1.797222958621081e+09
+itsm_api_requests_created{method="GET",route="finding_bundle",status_class="2xx"} 1.797222961445936e+09
+itsm_api_requests_created{method="POST",route="finding_transition",status_class="4xx"} 1.797222961451863e+09
+itsm_api_requests_created{method="GET",route="finding_transitions",status_class="2xx"} 1.7972229614653332e+09
+itsm_api_requests_created{method="POST",route="finding_transition",status_class="2xx"} 1.7972231949138956e+09
+itsm_api_requests_created{method="GET",route="finding_detail",status_class="2xx"} 1.797224927442934e+09
+itsm_api_requests_created{method="GET",route="finding_decisions",status_class="2xx"} 1.7972249274470482e+09
+itsm_api_requests_created{method="GET",route="other",status_class="4xx"} 1.7972249291427362e+09
+# HELP itsm_api_request_duration_seconds API request handling duration
+# TYPE itsm_api_request_duration_seconds histogram
+itsm_api_request_duration_seconds_bucket{le="0.005",route="healthz"} 1522.0
+itsm_api_request_duration_seconds_bucket{le="0.01",route="healthz"} 1523.0
+itsm_api_request_duration_seconds_bucket{le="0.025",route="healthz"} 1523.0
+itsm_api_request_duration_seconds_bucket{le="0.05",route="healthz"} 1523.0
+itsm_api_request_duration_seconds_bucket{le="0.1",route="healthz"} 1523.0
+itsm_api_request_duration_seconds_bucket{le="0.25",route="healthz"} 1523.0
+itsm_api_request_duration_seconds_bucket{le="0.5",route="healthz"} 1523.0
+itsm_api_request_duration_seconds_bucket{le="1.0",route="healthz"} 1523.0
+itsm_api_request_duration_seconds_bucket{le="2.5",route="healthz"} 1523.0
+itsm_api_request_duration_seconds_bucket{le="5.0",route="healthz"} 1523.0
+itsm_api_request_duration_seconds_bucket{le="10.0",route="healthz"} 1523.0
+itsm_api_request_duration_seconds_bucket{le="+Inf",route="healthz"} 1523.0
+itsm_api_request_duration_seconds_count{route="healthz"} 1523.0
+itsm_api_request_duration_seconds_sum{route="healthz"} 0.7875680250074311
+itsm_api_request_duration_seconds_bucket{le="0.005",route="findings_list"} 76.0
+itsm_api_request_duration_seconds_bucket{le="0.01",route="findings_list"} 79.0
+itsm_api_request_duration_seconds_bucket{le="0.025",route="findings_list"} 80.0
+itsm_api_request_duration_seconds_bucket{le="0.05",route="findings_list"} 80.0
+itsm_api_request_duration_seconds_bucket{le="0.1",route="findings_list"} 80.0
+itsm_api_request_duration_seconds_bucket{le="0.25",route="findings_list"} 80.0
+itsm_api_request_duration_seconds_bucket{le="0.5",route="findings_list"} 80.0
+itsm_api_request_duration_seconds_bucket{le="1.0",route="findings_list"} 80.0
+itsm_api_request_duration_seconds_bucket{le="2.5",route="findings_list"} 80.0
+itsm_api_request_duration_seconds_bucket{le="5.0",route="findings_list"} 80.0
+itsm_api_request_duration_seconds_bucket{le="10.0",route="findings_list"} 80.0
+itsm_api_request_duration_seconds_bucket{le="+Inf",route="findings_list"} 80.0
+itsm_api_request_duration_seconds_count{route="findings_list"} 80.0
+itsm_api_request_duration_seconds_sum{route="findings_list"} 0.13151442400226188
+itsm_api_request_duration_seconds_bucket{le="0.005",route="metrics"} 340.0
+itsm_api_request_duration_seconds_bucket{le="0.01",route="metrics"} 340.0
+itsm_api_request_duration_seconds_bucket{le="0.025",route="metrics"} 340.0
+itsm_api_request_duration_seconds_bucket{le="0.05",route="metrics"} 341.0
+itsm_api_request_duration_seconds_bucket{le="0.1",route="metrics"} 341.0
+itsm_api_request_duration_seconds_bucket{le="0.25",route="metrics"} 341.0
+itsm_api_request_duration_seconds_bucket{le="0.5",route="metrics"} 341.0
+itsm_api_request_duration_seconds_bucket{le="1.0",route="metrics"} 341.0
+itsm_api_request_duration_seconds_bucket{le="2.5",route="metrics"} 341.0
+itsm_api_request_duration_seconds_bucket{le="5.0",route="metrics"} 341.0
+itsm_api_request_duration_seconds_bucket{le="10.0",route="metrics"} 341.0
+itsm_api_request_duration_seconds_bucket{le="+Inf",route="metrics"} 341.0
+itsm_api_request_duration_seconds_count{route="metrics"} 341.0
+itsm_api_request_duration_seconds_sum{route="metrics"} 0.7751162989975455
+itsm_api_request_duration_seconds_bucket{le="0.005",route="ingestion_webhook"} 4.0
+itsm_api_request_duration_seconds_bucket{le="0.01",route="ingestion_webhook"} 4.0
+itsm_api_request_duration_seconds_bucket{le="0.025",route="ingestion_webhook"} 5.0
+itsm_api_request_duration_seconds_bucket{le="0.05",route="ingestion_webhook"} 5.0
+itsm_api_request_duration_seconds_bucket{le="0.1",route="ingestion_webhook"} 5.0
+itsm_api_request_duration_seconds_bucket{le="0.25",route="ingestion_webhook"} 5.0
+itsm_api_request_duration_seconds_bucket{le="0.5",route="ingestion_webhook"} 5.0
+itsm_api_request_duration_seconds_bucket{le="1.0",route="ingestion_webhook"} 5.0
+itsm_api_request_duration_seconds_bucket{le="2.5",route="ingestion_webhook"} 5.0
+itsm_api_request_duration_seconds_bucket{le="5.0",route="ingestion_webhook"} 5.0
+itsm_api_request_duration_seconds_bucket{le="10.0",route="ingestion_webhook"} 5.0
+itsm_api_request_duration_seconds_bucket{le="+Inf",route="ingestion_webhook"} 5.0
+itsm_api_request_duration_seconds_count{route="ingestion_webhook"} 5.0
+itsm_api_request_duration_seconds_sum{route="ingestion_webhook"} 0.026153486000112025
+itsm_api_request_duration_seconds_bucket{le="0.005",route="finding_bundle"} 9.0
+itsm_api_request_duration_seconds_bucket{le="0.01",route="finding_bundle"} 14.0
+itsm_api_request_duration_seconds_bucket{le="0.025",route="finding_bundle"} 16.0
+itsm_api_request_duration_seconds_bucket{le="0.05",route="finding_bundle"} 16.0
+itsm_api_request_duration_seconds_bucket{le="0.1",route="finding_bundle"} 16.0
+itsm_api_request_duration_seconds_bucket{le="0.25",route="finding_bundle"} 16.0
+itsm_api_request_duration_seconds_bucket{le="0.5",route="finding_bundle"} 16.0
+itsm_api_request_duration_seconds_bucket{le="1.0",route="finding_bundle"} 16.0
+itsm_api_request_duration_seconds_bucket{le="2.5",route="finding_bundle"} 16.0
+itsm_api_request_duration_seconds_bucket{le="5.0",route="finding_bundle"} 16.0
+itsm_api_request_duration_seconds_bucket{le="10.0",route="finding_bundle"} 16.0
+itsm_api_request_duration_seconds_bucket{le="+Inf",route="finding_bundle"} 16.0
+itsm_api_request_duration_seconds_count{route="finding_bundle"} 16.0
+itsm_api_request_duration_seconds_sum{route="finding_bundle"} 0.09029672900032892
+itsm_api_request_duration_seconds_bucket{le="0.005",route="finding_transition"} 11.0
+itsm_api_request_duration_seconds_bucket{le="0.01",route="finding_transition"} 12.0
+itsm_api_request_duration_seconds_bucket{le="0.025",route="finding_transition"} 15.0
+itsm_api_request_duration_seconds_bucket{le="0.05",route="finding_transition"} 15.0
+itsm_api_request_duration_seconds_bucket{le="0.1",route="finding_transition"} 15.0
+itsm_api_request_duration_seconds_bucket{le="0.25",route="finding_transition"} 15.0
+itsm_api_request_duration_seconds_bucket{le="0.5",route="finding_transition"} 15.0
+itsm_api_request_duration_seconds_bucket{le="1.0",route="finding_transition"} 15.0
+itsm_api_request_duration_seconds_bucket{le="2.5",route="finding_transition"} 15.0
+itsm_api_request_duration_seconds_bucket{le="5.0",route="finding_transition"} 15.0
+itsm_api_request_duration_seconds_bucket{le="10.0",route="finding_transition"} 15.0
+itsm_api_request_duration_seconds_bucket{le="+Inf",route="finding_transition"} 15.0
+itsm_api_request_duration_seconds_count{route="finding_transition"} 15.0
+itsm_api_request_duration_seconds_sum{route="finding_transition"} 0.08040666000101737
+itsm_api_request_duration_seconds_bucket{le="0.005",route="finding_transitions"} 11.0
+itsm_api_request_duration_seconds_bucket{le="0.01",route="finding_transitions"} 11.0
+itsm_api_request_duration_seconds_bucket{le="0.025",route="finding_transitions"} 11.0
+itsm_api_request_duration_seconds_bucket{le="0.05",route="finding_transitions"} 11.0
+itsm_api_request_duration_seconds_bucket{le="0.1",route="finding_transitions"} 11.0
+itsm_api_request_duration_seconds_bucket{le="0.25",route="finding_transitions"} 11.0
+itsm_api_request_duration_seconds_bucket{le="0.5",route="finding_transitions"} 11.0
+itsm_api_request_duration_seconds_bucket{le="1.0",route="finding_transitions"} 11.0
+itsm_api_request_duration_seconds_bucket{le="2.5",route="finding_transitions"} 11.0
+itsm_api_request_duration_seconds_bucket{le="5.0",route="finding_transitions"} 11.0
+itsm_api_request_duration_seconds_bucket{le="10.0",route="finding_transitions"} 11.0
+itsm_api_request_duration_seconds_bucket{le="+Inf",route="finding_transitions"} 11.0
+itsm_api_request_duration_seconds_count{route="finding_transitions"} 11.0
+itsm_api_request_duration_seconds_sum{route="finding_transitions"} 0.032718626000132645
+itsm_api_request_duration_seconds_bucket{le="0.005",route="finding_detail"} 6.0
+itsm_api_request_duration_seconds_bucket{le="0.01",route="finding_detail"} 6.0
+itsm_api_request_duration_seconds_bucket{le="0.025",route="finding_detail"} 6.0
+itsm_api_request_duration_seconds_bucket{le="0.05",route="finding_detail"} 6.0
+itsm_api_request_duration_seconds_bucket{le="0.1",route="finding_detail"} 6.0
+itsm_api_request_duration_seconds_bucket{le="0.25",route="finding_detail"} 6.0
+itsm_api_request_duration_seconds_bucket{le="0.5",route="finding_detail"} 6.0
+itsm_api_request_duration_seconds_bucket{le="1.0",route="finding_detail"} 6.0
+itsm_api_request_duration_seconds_bucket{le="2.5",route="finding_detail"} 6.0
+itsm_api_request_duration_seconds_bucket{le="5.0",route="finding_detail"} 6.0
+itsm_api_request_duration_seconds_bucket{le="10.0",route="finding_detail"} 6.0
+itsm_api_request_duration_seconds_bucket{le="+Inf",route="finding_detail"} 6.0
+itsm_api_request_duration_seconds_count{route="finding_detail"} 6.0
+itsm_api_request_duration_seconds_sum{route="finding_detail"} 0.020254468000075576
+itsm_api_request_duration_seconds_bucket{le="0.005",route="finding_decisions"} 6.0
+itsm_api_request_duration_seconds_bucket{le="0.01",route="finding_decisions"} 6.0
+itsm_api_request_duration_seconds_bucket{le="0.025",route="finding_decisions"} 6.0
+itsm_api_request_duration_seconds_bucket{le="0.05",route="finding_decisions"} 6.0
+itsm_api_request_duration_seconds_bucket{le="0.1",route="finding_decisions"} 6.0
+itsm_api_request_duration_seconds_bucket{le="0.25",route="finding_decisions"} 6.0
+itsm_api_request_duration_seconds_bucket{le="0.5",route="finding_decisions"} 6.0
+itsm_api_request_duration_seconds_bucket{le="1.0",route="finding_decisions"} 6.0
+itsm_api_request_duration_seconds_bucket{le="2.5",route="finding_decisions"} 6.0
+itsm_api_request_duration_seconds_bucket{le="5.0",route="finding_decisions"} 6.0
+itsm_api_request_duration_seconds_bucket{le="10.0",route="finding_decisions"} 6.0
+itsm_api_request_duration_seconds_bucket{le="+Inf",route="finding_decisions"} 6.0
+itsm_api_request_duration_seconds_count{route="finding_decisions"} 6.0
+itsm_api_request_duration_seconds_sum{route="finding_decisions"} 0.02095072899965089
+itsm_api_request_duration_seconds_bucket{le="0.005",route="other"} 16.0
+itsm_api_request_duration_seconds_bucket{le="0.01",route="other"} 16.0
+itsm_api_request_duration_seconds_bucket{le="0.025",route="other"} 16.0
+itsm_api_request_duration_seconds_bucket{le="0.05",route="other"} 16.0
+itsm_api_request_duration_seconds_bucket{le="0.1",route="other"} 16.0
+itsm_api_request_duration_seconds_bucket{le="0.25",route="other"} 16.0
+itsm_api_request_duration_seconds_bucket{le="0.5",route="other"} 16.0
+itsm_api_request_duration_seconds_bucket{le="1.0",route="other"} 16.0
+itsm_api_request_duration_seconds_bucket{le="2.5",route="other"} 16.0
+itsm_api_request_duration_seconds_bucket{le="5.0",route="other"} 16.0
+itsm_api_request_duration_seconds_bucket{le="10.0",route="other"} 16.0
+itsm_api_request_duration_seconds_bucket{le="+Inf",route="other"} 16.0
+itsm_api_request_duration_seconds_count{route="other"} 16.0
+itsm_api_request_duration_seconds_sum{route="other"} 0.006510672999866074
+# HELP itsm_api_request_duration_seconds_created API request handling duration
+# TYPE itsm_api_request_duration_seconds_created gauge
+itsm_api_request_duration_seconds_created{route="healthz"} 1.797222495244692e+09
+itsm_api_request_duration_seconds_created{route="findings_list"} 1.7972224964262052e+09
+itsm_api_request_duration_seconds_created{route="metrics"} 1.7972224964671922e+09
+itsm_api_request_duration_seconds_created{route="ingestion_webhook"} 1.7972229586211004e+09
+itsm_api_request_duration_seconds_created{route="finding_bundle"} 1.797222961445961e+09
+itsm_api_request_duration_seconds_created{route="finding_transition"} 1.7972229614518843e+09
+itsm_api_request_duration_seconds_created{route="finding_transitions"} 1.7972229614653547e+09
+itsm_api_request_duration_seconds_created{route="finding_detail"} 1.7972249274429512e+09
+itsm_api_request_duration_seconds_created{route="finding_decisions"} 1.7972249274470654e+09
+itsm_api_request_duration_seconds_created{route="other"} 1.7972249291427653e+09
+# HELP itsm_batch_processing_seconds Duration of one consume-and-process cycle
+# TYPE itsm_batch_processing_seconds histogram
+# HELP itsm_workflow_duration_seconds End-to-end remediation workflow duration
+# TYPE itsm_workflow_duration_seconds histogram
+# HELP itsm_audit_events_total Source audit events handled by the detection consumer
+# TYPE itsm_audit_events_total counter
+# HELP itsm_detection_findings_total Findings produced by deterministic detection
+# TYPE itsm_detection_findings_total counter
+# HELP itsm_reviewer_transitions_total Reviewer lifecycle transitions applied or refused
+# TYPE itsm_reviewer_transitions_total counter
+itsm_reviewer_transitions_total{outcome="refused"} 6.0
+itsm_reviewer_transitions_total{outcome="applied"} 9.0
+# HELP itsm_reviewer_transitions_created Reviewer lifecycle transitions applied or refused
+# TYPE itsm_reviewer_transitions_created gauge
+itsm_reviewer_transitions_created{outcome="refused"} 1.7972229614519312e+09
+itsm_reviewer_transitions_created{outcome="applied"} 1.797223194913919e+09
+# HELP itsm_investigation_total Bounded agentic investigations by stage outcome
+# TYPE itsm_investigation_total counter
+# HELP itsm_investigation_latency_seconds Duration of a bounded agentic investigation
+# TYPE itsm_investigation_latency_seconds histogram
+# HELP itsm_investigation_model_calls_total Model invocations made by the bounded agentic investigation stage
+# TYPE itsm_investigation_model_calls_total counter
+itsm_investigation_model_calls_total 0.0
+# HELP itsm_investigation_model_calls_created Model invocations made by the bounded agentic investigation stage
+# TYPE itsm_investigation_model_calls_created gauge
+itsm_investigation_model_calls_created 1.797222495244653e+09

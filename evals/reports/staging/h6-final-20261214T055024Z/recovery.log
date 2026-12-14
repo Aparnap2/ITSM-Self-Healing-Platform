@@ -1,0 +1,7 @@
+recovery report: /tmp/opencode/h6-final/h6-final-20261214T055024Z/recovery.json
+  PASS     E2E-08 consumer restart and recovery
+  PASS     E2E-09/own_tenant tenant isolation: own_tenant
+  PASS     E2E-09/foreign_tenant tenant isolation: foreign_tenant
+  PASS     E2E-09/unknown_principal tenant isolation: unknown_principal
+  PASS     E2E-09/no_credentials tenant isolation: no_credentials
+  PASS     E2E-09 tenant isolation

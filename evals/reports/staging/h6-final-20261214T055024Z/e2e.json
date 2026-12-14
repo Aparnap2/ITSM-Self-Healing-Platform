@@ -1,0 +1,250 @@
+{
+  "run": {
+    "run_id": "h6-final-20261214T055024Z",
+    "started_at": "2026-12-14T05:50:25.019489+00:00",
+    "finished_at": "2026-12-14T05:50:28.000595+00:00",
+    "mode": "external-consumer",
+    "tenant_id": "15b44433-586c-4996-a106-87ca4776da89",
+    "api_base_url": "http://127.0.0.1:8001",
+    "model": "openai/gpt-oss-120b",
+    "llm_budget_calls": 3
+  },
+  "steps": [
+    {
+      "step": "tenant",
+      "outcome": "registered",
+      "detail": "15b44433-586c-4996-a106-87ca4776da89"
+    },
+    {
+      "step": "source_event_ingest",
+      "outcome": "ACCEPTED",
+      "detail": "cloudtrail:staging-d228c9bc9c3048d9a425a0bffb50ef3e"
+    },
+    {
+      "step": "signed_webhook_ingest",
+      "outcome": "accepted",
+      "detail": "HTTP 202"
+    },
+    {
+      "step": "outbox_relay",
+      "outcome": "published",
+      "detail": "1 message(s)"
+    },
+    {
+      "step": "detection",
+      "outcome": "delegated",
+      "detail": "waiting for the packaged audit consumer (python -m itsm_agent.workers.audit_consumer)"
+    },
+    {
+      "step": "finding",
+      "outcome": "detected",
+      "detail": "MISSING_APPROVAL severity=P2 outcome=SUSPICIOUS"
+    },
+    {
+      "step": "investigation",
+      "outcome": "COMPLETED",
+      "detail": "1 model call(s) used"
+    },
+    {
+      "step": "credentials",
+      "outcome": "oidc",
+      "detail": "two reviewer credentials acquired"
+    },
+    {
+      "step": "evidence_bundle",
+      "outcome": "fetched",
+      "detail": "bundle_hash=b45eb28d6d11307617ec27ecdcf2d2cadd49c9858ef20e7521076b39820700a3"
+    },
+    {
+      "step": "transition",
+      "outcome": "ACKNOWLEDGED:200",
+      "detail": "reviewer reviewer-a (accepted)"
+    },
+    {
+      "step": "transition",
+      "outcome": "RESOLVED:200",
+      "detail": "reviewer reviewer-a (accepted)"
+    },
+    {
+      "step": "transition",
+      "outcome": "VERIFIED:200",
+      "detail": "reviewer reviewer-b (accepted)"
+    },
+    {
+      "step": "audit_trail",
+      "outcome": "verified",
+      "detail": "status=VERIFIED transitions=3 independent_verifier=True"
+    },
+    {
+      "step": "evidence_grounding",
+      "outcome": "checked",
+      "detail": "in_snapshot=True resolves=True"
+    }
+  ],
+  "source_event": {
+    "event_id": "4181b636-1f00-4c6a-bebc-e43ada2ef33d",
+    "payload_hash": "a7fafa29e5c697671b1846f05b369ace4632721e4931a291b0eba0b19cbc6720",
+    "source": "cloudtrail",
+    "event_type": "AssumeRole",
+    "ingest_outcome": "ACCEPTED"
+  },
+  "webhook_ingest": {
+    "status_code": 202,
+    "body": "{\"status\": \"accepted\", \"correlation_id\": \"2db56ae1-ab66-4184-95d8-ee9fcf321e09\", \"idempotency_key\": \"aws-cloudtrail:staging-d228c9bc9c3048d9a425a0bffb50ef3e\"}"
+  },
+  "detection": {
+    "finding_id": "0549ba49-19b6-4d41-9522-5b4a5590cfde",
+    "finding_type": "MISSING_APPROVAL",
+    "severity": "P2",
+    "outcome": "SUSPICIOUS",
+    "risk_score": 60,
+    "status_before_investigation": "OPEN",
+    "status_after_investigation": "OPEN",
+    "status_final": "VERIFIED"
+  },
+  "investigation": {
+    "status": "COMPLETED",
+    "request_id": "0a64d7c2-cc0e-5807-a81b-bbb4fdcf2d94",
+    "model_version": "openai/gpt-oss-120b",
+    "prompt_version": "investigation-v1",
+    "latency_seconds": 2.249,
+    "model_calls_used": 1,
+    "llm_budget_calls": 3,
+    "proposal": {
+      "investigation_id": "0a64d7c2-cc0e-5807-a81b-bbb4fdcf2d94",
+      "model_version": "openai/gpt-oss-120b",
+      "prompt_version": "investigation-v1",
+      "hypothesis": "The CloudTrail event shows that the IAM user alice (arn:aws:iam::123:user/alice) successfully assumed the Admin role (arn:aws:iam::123:role/Admin). This provides identity and action evidence, but there is no accompanying evidence that the assumption was authorized by policy, trust relationship, or an approved request, leaving the authorization context incomplete.",
+      "supporting_evidence": [
+        "4181b636-1f00-4c6a-bebc-e43ada2ef33d"
+      ],
+      "contradicting_evidence": [],
+      "missing_evidence": [
+        "IAM policy permitting AssumeRole",
+        "Role trust policy",
+        "Permission boundary documentation",
+        "Justification for role assumption",
+        "Approval record or ticket",
+        "User group membership details",
+        "Access request workflow evidence",
+        "Historical usage logs for the Admin role",
+        "Compliance mapping for privileged access",
+        "Security control alignment documentation"
+      ],
+      "uncertainty": "It is unclear whether the AssumeRole operation was permitted by an explicit IAM policy or trust relationship, or if it represents an unauthorized privilege escalation, due to the absence of policy, approval, and justification evidence.",
+      "recommended_disposition": "NEEDS_MORE_EVIDENCE"
+    },
+    "model_failure": null,
+    "debug_dump": null
+  },
+  "evidence_bundle": {
+    "finding": {
+      "id": "0549ba49-19b6-4d41-9522-5b4a5590cfde",
+      "tenant_id": "15b44433-586c-4996-a106-87ca4776da89",
+      "finding_type": "MISSING_APPROVAL",
+      "severity": "P2",
+      "status": "OPEN",
+      "title": "Privileged action without approval: AssumeRole",
+      "description": "Privileged action AssumeRole by arn:aws:iam::123:user/alice on arn:aws:iam::123:role/Admin has no approval evidence",
+      "detected_at": "2026-12-14T05:50:25.135839+00:00",
+      "rule_version": "detection-rules-v2",
+      "outcome": "SUSPICIOUS"
+    },
+    "evidence": [
+      {
+        "id": "64b7c70f-6db1-4845-a0f7-458682c1864e",
+        "source_event_id": "4181b636-1f00-4c6a-bebc-e43ada2ef33d",
+        "access_fact_id": null,
+        "content_hash": "a7fafa29e5c697671b1846f05b369ace4632721e4931a291b0eba0b19cbc6720",
+        "excerpt": "source=cloudtrail; type=AssumeRole; actor=arn:aws:iam::123:user/alice; resource=arn:aws:iam::123:role/Admin; outcome=success; hash=a7fafa29e5c697671b1846f05b369ace4632721e4931a291b0eba0b19cbc6720",
+        "trust_level": "SIMULATOR_OBSERVATION",
+        "collected_at": "2026-01-01T12:00:00+00:00"
+      }
+    ],
+    "review_decisions": [],
+    "limitations": [
+      "Evidence is limited to configured sources and retention windows.",
+      "Report is evidence, not certification."
+    ],
+    "bundle_hash": "b45eb28d6d11307617ec27ecdcf2d2cadd49c9858ef20e7521076b39820700a3"
+  },
+  "evidence_bundle_error": "",
+  "audit_trail": {
+    "verified": true,
+    "reasons": [],
+    "final_status": "VERIFIED",
+    "transition_count": 3,
+    "transitions": [
+      {
+        "to_status": "VERIFIED",
+        "actor_id": "reviewer-b",
+        "verifier_id": "reviewer-b"
+      },
+      {
+        "to_status": "RESOLVED",
+        "actor_id": "reviewer-a",
+        "verifier_id": "reviewer-a"
+      },
+      {
+        "to_status": "ACKNOWLEDGED",
+        "actor_id": "reviewer-a",
+        "verifier_id": "reviewer-a"
+      }
+    ],
+    "verifier_is_distinct": true,
+    "bundle_hash": "13cd4d2180b97f6741471bec55bac8fc9ff6391c03d46313f34f10d3e4041273"
+  },
+  "credential_mode": "oidc",
+  "reviewer_transitions": [
+    {
+      "reviewer": "reviewer-a",
+      "to_status": "ACKNOWLEDGED",
+      "http_status": 200,
+      "code": "",
+      "accepted": true
+    },
+    {
+      "reviewer": "reviewer-a",
+      "to_status": "RESOLVED",
+      "http_status": 200,
+      "code": "",
+      "accepted": true
+    },
+    {
+      "reviewer": "reviewer-b",
+      "to_status": "VERIFIED",
+      "http_status": 200,
+      "code": "",
+      "accepted": true
+    }
+  ],
+  "evidence_grounding": {
+    "checked": true,
+    "cited_evidence_ids": [
+      "4181b636-1f00-4c6a-bebc-e43ada2ef33d"
+    ],
+    "in_snapshot": true,
+    "resolves_to_persisted_evidence": true
+  },
+  "persisted_evidence_count": 1,
+  "git_sha": "b7b9da4fa2d8e4d09623f44c8b40cd04679a33b9",
+  "notes": [],
+  "statements": {
+    "proposal_is_advisory": "The model's proposal is ADVISORY. It is stored verbatim in the investigation ledger and is never applied to the finding lifecycle; deterministic policy and a human reviewer remain authoritative.",
+    "finding_status_unchanged_by_investigation": true,
+    "finding_status_before": "OPEN",
+    "finding_status_after_investigation": "OPEN",
+    "finding_status_final": "VERIFIED",
+    "model_calls_used": 1,
+    "what_this_run_does_not_prove": [
+      "The source event is a simulated CloudTrail record, not a real AWS API call; no cloud account was involved.",
+      "The model PROPOSES. It cannot authorize an action, cannot change a finding status, and cannot run a command.",
+      "3 lifecycle transition(s) were accepted by the API. The reviewers are simulator-issued identities: a real identity provider was not exercised, and the policy engine authorizes every transition independently of who signed the token.",
+      "No production credentials were used; every secret came from the operator's environment.",
+      "The proposal cited 1 evidence id(s); every one resolves to a persisted, redacted reference among the 1 available, and every one was rendered into the prompt the model saw. Resolvability and presence are not evidential sufficiency: nothing here judges whether the evidence is adequate to justify the outcome.",
+      "The LLM budget bounds the number of real, billed model calls; it is not a quality or accuracy guarantee.",
+      "Nothing was sent to a real ITSM system: Mockoon stands in for Jira Service Management and ServiceNow."
+    ]
+  },
+  "report_path": "/tmp/opencode/h6-final/h6-final-20261214T055024Z/e2e.json"
+}

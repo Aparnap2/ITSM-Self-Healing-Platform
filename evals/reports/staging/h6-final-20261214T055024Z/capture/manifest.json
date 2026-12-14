@@ -1,0 +1,315 @@
+{
+  "artifacts": [
+    {
+      "artifact_path": "10-prometheus-ingestion-after-run.png",
+      "bytes": 19370,
+      "captured_at_utc": "2026-12-14T05:51:01.412856+00:00",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "mime_type": "image/png",
+      "scenario_id": "R11-ARTIFACT",
+      "screenshot_path": "10-prometheus-ingestion-after-run.png",
+      "sha256": "0dd6a7256e336df5fb709a677cffe705e4623d23a20d81cab118001fe63574f6",
+      "test_result": "PASS",
+      "type": "screenshot"
+    },
+    {
+      "artifact_path": "11-api-metrics-after-run.png",
+      "bytes": 294727,
+      "captured_at_utc": "2026-12-14T05:51:02.449009+00:00",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "mime_type": "image/png",
+      "scenario_id": "R11-ARTIFACT",
+      "screenshot_path": "11-api-metrics-after-run.png",
+      "sha256": "3d91889af9c10a89cbb51a4d4b2e48fdcce3de6240880b3fd11be63b90ddb5e8",
+      "test_result": "PASS",
+      "type": "screenshot"
+    },
+    {
+      "artifact_path": "20-findings-list.png",
+      "bytes": 36496,
+      "captured_at_utc": "2026-12-14T05:51:03.661188+00:00",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "mime_type": "image/png",
+      "scenario_id": "R11-VIEW-01 findings list",
+      "screenshot_path": "20-findings-list.png",
+      "sha256": "e91eba9a0db7daa78b8ce5e56ae742faa59bee63873d621728c8caf948b82d26",
+      "test_result": "PASS",
+      "type": "screenshot"
+    },
+    {
+      "artifact_path": "21-investigation-evidence.png",
+      "bytes": 37628,
+      "captured_at_utc": "2026-12-14T05:51:04.819358+00:00",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "mime_type": "image/png",
+      "scenario_id": "R11-VIEW-02 finding with linked evidence",
+      "screenshot_path": "21-investigation-evidence.png",
+      "sha256": "105207e3a5ca10485802867663ccfe458126b1fa341e4a0f31e08800e384e293",
+      "test_result": "PASS",
+      "type": "screenshot"
+    },
+    {
+      "artifact_path": "22-human-review-decisions.png",
+      "bytes": 8855,
+      "captured_at_utc": "2026-12-14T05:51:05.641479+00:00",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "mime_type": "image/png",
+      "scenario_id": "R11-VIEW-03 review decisions",
+      "screenshot_path": "22-human-review-decisions.png",
+      "sha256": "0551980b7729268dfcf544fdb39223540d6878e971557001a61ae71fa93dabdc",
+      "test_result": "PASS",
+      "type": "screenshot"
+    },
+    {
+      "artifact_path": "23-evidence-report-bundle.png",
+      "bytes": 131245,
+      "captured_at_utc": "2026-12-14T05:51:06.745641+00:00",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "mime_type": "image/png",
+      "scenario_id": "R11-VIEW-04 evidence bundle",
+      "screenshot_path": "23-evidence-report-bundle.png",
+      "sha256": "f11b04f5d201f08e105660d64970793eed94c910052dc194d4706e42d7e21896",
+      "test_result": "PASS",
+      "type": "screenshot"
+    },
+    {
+      "artifact_path": "24-transition-audit-trail.png",
+      "bytes": 46607,
+      "captured_at_utc": "2026-12-14T05:51:07.762789+00:00",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "mime_type": "image/png",
+      "scenario_id": "R11-VIEW-05 transition audit trail",
+      "screenshot_path": "24-transition-audit-trail.png",
+      "sha256": "e26650492dfd2c75ace875f16e873134bbfdb4f40d2e9ad39af9cc3e17b1fb26",
+      "test_result": "PASS",
+      "type": "screenshot"
+    },
+    {
+      "artifact_path": "25-cross-tenant-rejected.png",
+      "bytes": 12970,
+      "captured_at_utc": "2026-12-14T05:51:08.860950+00:00",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "mime_type": "image/png",
+      "scenario_id": "R11-VIEW-06 cross-tenant rejected",
+      "screenshot_path": "25-cross-tenant-rejected.png",
+      "sha256": "1a05b1038d586483c4a020c305d83890633ce38462a9204a4afc8d5ca17b1914",
+      "test_result": "PASS",
+      "type": "screenshot"
+    },
+    {
+      "artifact_path": "26-unknown-principal-rejected.png",
+      "bytes": 12066,
+      "captured_at_utc": "2026-12-14T05:51:10.159139+00:00",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "mime_type": "image/png",
+      "scenario_id": "R11-VIEW-07 unknown principal rejected",
+      "screenshot_path": "26-unknown-principal-rejected.png",
+      "sha256": "3ce7dab09c21c0a6214b30218fd4baa80efb95bf403c4a2d7ba85938c996e2f7",
+      "test_result": "PASS",
+      "type": "screenshot"
+    },
+    {
+      "artifact_path": "27-no-credentials-rejected.png",
+      "bytes": 12066,
+      "captured_at_utc": "2026-12-14T05:51:11.207292+00:00",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "mime_type": "image/png",
+      "scenario_id": "R11-VIEW-08 missing credentials rejected",
+      "screenshot_path": "27-no-credentials-rejected.png",
+      "sha256": "3ce7dab09c21c0a6214b30218fd4baa80efb95bf403c4a2d7ba85938c996e2f7",
+      "test_result": "PASS",
+      "type": "screenshot"
+    },
+    {
+      "artifact_path": "28-prometheus-targets-after-restart.png",
+      "bytes": 93914,
+      "captured_at_utc": "2026-12-14T05:51:12.581953+00:00",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "mime_type": "image/png",
+      "scenario_id": "R11-VIEW-09 scrape targets after restart",
+      "screenshot_path": "28-prometheus-targets-after-restart.png",
+      "sha256": "60c2ac711b9e5354a405b41879a663bb2acd2cfebb428fafc1ff3f0fc852c8a6",
+      "test_result": "PASS",
+      "type": "screenshot"
+    },
+    {
+      "artifact_path": "29-empty-findings-list.png",
+      "bytes": 8855,
+      "captured_at_utc": "2026-12-14T05:51:13.473620+00:00",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "mime_type": "image/png",
+      "scenario_id": "R11-VIEW-10 empty findings list",
+      "screenshot_path": "29-empty-findings-list.png",
+      "sha256": "0551980b7729268dfcf544fdb39223540d6878e971557001a61ae71fa93dabdc",
+      "test_result": "PASS",
+      "type": "screenshot"
+    },
+    {
+      "artifact_path": "api-metrics.txt",
+      "bytes": 18723,
+      "captured_at_utc": "2026-12-14T05:51:00.735286+00:00",
+      "dimensions": null,
+      "mime_type": "text/plain",
+      "scenario_id": "R11-ARTIFACT",
+      "screenshot_path": null,
+      "sha256": "50c71e71b09065eb4dc66d41496848a46b90a471b67cfceddfcb60c02d5e85bd",
+      "test_result": "PASS",
+      "type": "capture"
+    },
+    {
+      "artifact_path": "auth-matrix.json",
+      "bytes": 904,
+      "captured_at_utc": "2026-12-14T05:51:00.731602+00:00",
+      "dimensions": null,
+      "mime_type": "application/json",
+      "scenario_id": "R11-ARTIFACT",
+      "screenshot_path": null,
+      "sha256": "1e6c71ef006c027699d212f4572c2b3b312a46699ed20e0df4c4873e0693ca86",
+      "test_result": "PASS",
+      "type": "capture"
+    },
+    {
+      "artifact_path": "compose-ps.json",
+      "bytes": 13398,
+      "captured_at_utc": "2026-12-14T05:51:00.663250+00:00",
+      "dimensions": null,
+      "mime_type": "application/json",
+      "scenario_id": "R11-ARTIFACT",
+      "screenshot_path": null,
+      "sha256": "5544382e4a835e20a3f9afc10e09047ca3a19d50e87ce972b4be18d11f88aeab",
+      "test_result": "PASS",
+      "type": "capture"
+    },
+    {
+      "artifact_path": "database-state.json",
+      "bytes": 2830,
+      "captured_at_utc": "2026-12-14T05:51:00.801100+00:00",
+      "dimensions": null,
+      "mime_type": "application/json",
+      "scenario_id": "R11-ARTIFACT",
+      "screenshot_path": null,
+      "sha256": "3ad34ec937228a01e43784ebea471da86efa09dbddeb0cc0ade40d6ee6c46c4d",
+      "test_result": "PASS",
+      "type": "capture"
+    },
+    {
+      "artifact_path": "index.json",
+      "bytes": 11410,
+      "captured_at_utc": "2026-12-14T05:51:13.847162+00:00",
+      "dimensions": null,
+      "mime_type": "application/json",
+      "scenario_id": "R11-ARTIFACT",
+      "screenshot_path": null,
+      "sha256": "1819292e39134028d64b79e7c0fc09fda4c62da1b360154256464a6023e75936",
+      "test_result": "UNKNOWN",
+      "type": "capture"
+    },
+    {
+      "artifact_path": "oidc-discovery.json",
+      "bytes": 512,
+      "captured_at_utc": "2026-12-14T05:51:00.709463+00:00",
+      "dimensions": null,
+      "mime_type": "application/json",
+      "scenario_id": "R11-ARTIFACT",
+      "screenshot_path": null,
+      "sha256": "49a2749ac3c1a814adb66613d049b6832e6e17f8f4337ceca56d6f7008e0579b",
+      "test_result": "PASS",
+      "type": "capture"
+    },
+    {
+      "artifact_path": "oidc-jwks.json",
+      "bytes": 518,
+      "captured_at_utc": "2026-12-14T05:51:00.710604+00:00",
+      "dimensions": null,
+      "mime_type": "application/json",
+      "scenario_id": "R11-ARTIFACT",
+      "screenshot_path": null,
+      "sha256": "d5318ef4c1ae03b46e91d8573d2ee20e6907d44939b6d51022bc5e63706888a5",
+      "test_result": "PASS",
+      "type": "capture"
+    },
+    {
+      "artifact_path": "prometheus-targets.json",
+      "bytes": 3939,
+      "captured_at_utc": "2026-12-14T05:51:00.705210+00:00",
+      "dimensions": null,
+      "mime_type": "application/json",
+      "scenario_id": "R11-ARTIFACT",
+      "screenshot_path": null,
+      "sha256": "96978f397d242ea0a1cfdaebe3047cc2ea6c607a357b8ae6c206a200d9344b2e",
+      "test_result": "PASS",
+      "type": "capture"
+    }
+  ],
+  "provenance": {
+    "application": {
+      "source": "pyproject.toml[project].version",
+      "version": "0.1.0"
+    },
+    "branch": "HEAD",
+    "browser": {
+      "binary": "/usr/bin/google-chrome",
+      "version": "Google Chrome 159.0.8154.58"
+    },
+    "captured_at_utc": "2026-12-14T05:51:00.568122+00:00",
+    "ci": {
+      "run_attempt": "1",
+      "run_id": "49222387644",
+      "workflow": "CI"
+    },
+    "commit_sha": "b7b9da4fa2d8e4d09623f44c8b40cd04679a33b9",
+    "e2e": {
+      "exit_code": 0,
+      "report_path": "/tmp/opencode/h6-final/h6-final-20261214T055024Z/e2e.json",
+      "result": "PASS"
+    },
+    "environment": {
+      "api_base_url": "http://127.0.0.1:8001",
+      "identity_base_url": "https://127.0.0.1:8444",
+      "product_ui": "headless by design; the domain views are authenticated live API surfaces, not a dashboard",
+      "prometheus_url": "http://127.0.0.1:9091",
+      "topology": "docker compose: postgres, nats, api, worker (audit pipeline), relay, mockoon, identity, otel-collector, prometheus"
+    },
+    "git_dirty_count": 0,
+    "git_dirty_paths": [],
+    "git_tree_clean": true,
+    "missing": [],
+    "tenant_id": "15b44433-586c-4996-a106-87ca4776da89"
+  }
+}

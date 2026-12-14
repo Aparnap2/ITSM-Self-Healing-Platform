@@ -1,0 +1,156 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite name="h6-r10-end-to-end" timestamp="2026-12-14T05:51:13.951968+00:00" hostname="docker-compose-local" tests="14" failures="0" errors="0" skipped="0"><properties><property name="commit_sha" value="b7b9da4fa2d8e4d09623f44c8b40cd04679a33b9" /><property name="ci_run_id" value="h6-final-20261214T055024Z" /></properties><testcase classname="h6.r10.e2e" name="detection produced a finding"><system-out>{
+  "finding_id": "0549ba49-19b6-4d41-9522-5b4a5590cfde",
+  "type": "MISSING_APPROVAL"
+}</system-out></testcase><testcase classname="h6.r10.e2e" name="investigation stage completed"><system-out>{
+  "failure": null,
+  "model_calls_used": 1,
+  "status": "COMPLETED"
+}</system-out></testcase><testcase classname="h6.r10.e2e" name="evidence bundle served"><system-out>{
+  "error": ""
+}</system-out></testcase><testcase classname="h6.r10.e2e" name="proposal citations are real and in-prompt"><system-out>{
+  "checked": true,
+  "cited_evidence_ids": [
+    "4181b636-1f00-4c6a-bebc-e43ada2ef33d"
+  ],
+  "in_snapshot": true,
+  "resolves_to_persisted_evidence": true
+}</system-out></testcase><testcase classname="h6.r10.e2e" name="audit trail verified by a distinct verifier"><system-out>{
+  "final_status": "VERIFIED",
+  "transition_count": 3,
+  "verified": true,
+  "verifier_is_distinct": true
+}</system-out></testcase><testcase classname="h6.r10.e2e" name="transition 1 accepted (ACKNOWLEDGED)"><system-out>{
+  "accepted": true,
+  "code": "",
+  "http_status": 200,
+  "reviewer": "reviewer-a"
+}</system-out></testcase><testcase classname="h6.r10.e2e" name="transition 2 accepted (RESOLVED)"><system-out>{
+  "accepted": true,
+  "code": "",
+  "http_status": 200,
+  "reviewer": "reviewer-a"
+}</system-out></testcase><testcase classname="h6.r10.e2e" name="transition 3 accepted (VERIFIED)"><system-out>{
+  "accepted": true,
+  "code": "",
+  "http_status": 200,
+  "reviewer": "reviewer-b"
+}</system-out></testcase><testcase classname="h6.r10.recovery" name="E2E-08"><system-out>{
+  "checks": [
+    {
+      "check": "event published while the consumer was stopped is processed on start",
+      "detail": {
+        "findings": 1,
+        "start_exit": 0
+      },
+      "ok": true
+    },
+    {
+      "check": "replay after restart did not duplicate the finding",
+      "detail": {
+        "findings": 1,
+        "restart_exit": 0
+      },
+      "ok": true
+    },
+    {
+      "check": "a new event is still processed after the restart",
+      "detail": {
+        "findings": 1
+      },
+      "ok": true
+    },
+    {
+      "check": "each source event maps to exactly one finding",
+      "detail": {
+        "duplicates": {},
+        "missing": [],
+        "ok": true,
+        "per_event": {
+          "449c6b3f-2065-4e22-a7df-1011fd0c9925": 1,
+          "c291e455-e9e2-4756-8a6a-3f871371489c": 1
+        }
+      },
+      "ok": true
+    }
+  ],
+  "counts": {
+    "duplicates": {},
+    "missing": [],
+    "ok": true,
+    "per_event": {
+      "449c6b3f-2065-4e22-a7df-1011fd0c9925": 1,
+      "c291e455-e9e2-4756-8a6a-3f871371489c": 1
+    }
+  },
+  "id": "E2E-08",
+  "name": "consumer restart and recovery",
+  "restart_evidence": [
+    {
+      "command": "docker compose stop worker",
+      "exit_code": 0,
+      "stderr": "Container itsm-worker-1 Stopping \n Container itsm-worker-1 Stopped",
+      "stdout": "",
+      "step": "stop"
+    },
+    {
+      "command": "docker compose start worker",
+      "exit_code": 0,
+      "stderr": "sm-mockoon-1 Waiting \n Container itsm-nats-1 Waiting \n Container itsm-postgres-1 Waiting \n Container itsm-mockoon-1 Healthy \n Container itsm-postgres-1 Healthy \n Container itsm-migrate-1 Starting \n Container itsm-nats-1 Healthy \n Container itsm-migrate-1 Started \n Container itsm-migrate-1 Waiting \n Container itsm-migrate-1 Exited \n Container itsm-worker-1 Starting \n Container itsm-worker-1 Started",
+      "stdout": "",
+      "step": "start"
+    },
+    {
+      "command": "docker compose restart worker",
+      "exit_code": 0,
+      "stderr": "Container itsm-worker-1 Restarting \n Container itsm-worker-1 Started",
+      "stdout": "",
+      "step": "restart"
+    }
+  ],
+  "status": "PASS"
+}</system-out></testcase><testcase classname="h6.r10.recovery" name="E2E-09/own_tenant"><system-out>{
+  "expected_status": 200,
+  "id": "E2E-09/own_tenant",
+  "name": "tenant isolation: own_tenant",
+  "observed_status": 200,
+  "status": "PASS"
+}</system-out></testcase><testcase classname="h6.r10.recovery" name="E2E-09/foreign_tenant"><system-out>{
+  "expected_status": 403,
+  "id": "E2E-09/foreign_tenant",
+  "name": "tenant isolation: foreign_tenant",
+  "observed_status": 403,
+  "status": "PASS"
+}</system-out></testcase><testcase classname="h6.r10.recovery" name="E2E-09/unknown_principal"><system-out>{
+  "expected_status": 401,
+  "id": "E2E-09/unknown_principal",
+  "name": "tenant isolation: unknown_principal",
+  "observed_status": 401,
+  "status": "PASS"
+}</system-out></testcase><testcase classname="h6.r10.recovery" name="E2E-09/no_credentials"><system-out>{
+  "expected_status": 401,
+  "id": "E2E-09/no_credentials",
+  "name": "tenant isolation: no_credentials",
+  "observed_status": 401,
+  "status": "PASS"
+}</system-out></testcase><testcase classname="h6.r10.recovery" name="E2E-09"><system-out>{
+  "id": "E2E-09",
+  "name": "tenant isolation",
+  "status": "PASS",
+  "verdict": {
+    "expected": {
+      "foreign_tenant": 403,
+      "no_credentials": 401,
+      "own_tenant": 200,
+      "unknown_principal": 401
+    },
+    "mismatches": {},
+    "observed": {
+      "foreign_tenant": 403,
+      "no_credentials": 401,
+      "own_tenant": 200,
+      "unknown_principal": 401
+    },
+    "ok": true
+  }
+}</system-out></testcase></testsuite>

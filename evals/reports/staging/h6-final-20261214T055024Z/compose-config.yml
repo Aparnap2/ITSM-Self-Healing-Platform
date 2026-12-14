@@ -1,0 +1,508 @@
+name: itsm
+services:
+  api:
+    deploy:
+      resources:
+        limits:
+          memory: "536870912"
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    command:
+      - python
+      - -m
+      - itsm_agent.api
+    environment:
+      DATABASE_URL: postgresql://itsm_app:<redacted>@postgres:5432/itsm
+      ITSM_API_HOST: 0.0.0.0
+      ITSM_API_PORT: "8000"
+      ITSM_AUTH_MODE: oidc
+      ITSM_ENV: staging
+      ITSM_LOG_LEVEL: INFO
+      ITSM_MOCKOON_IDENTITY_BASE_URL: http://mockoon:3001
+      ITSM_MOCKOON_INFRASTRUCTURE_BASE_URL: http://mockoon:3001
+      ITSM_MOCKOON_ITSM_BASE_URL: http://mockoon:3001
+      ITSM_OIDC_ALGORITHMS: RS256
+      ITSM_OIDC_AUDIENCE: itsm-audience
+      ITSM_OIDC_ISSUER: https://identity:8443
+      ITSM_OIDC_JWKS_CA_FILE: /identity-ca/simulator-ca.pem
+      ITSM_OIDC_JWKS_URL: https://identity:8443/jwks
+      ITSM_OTEL_EXPORTER_ENDPOINT: http://otel-collector:4317
+      ITSM_WEBHOOK_SECRET: <redacted>
+      LOG_LEVEL: INFO
+      NATS_URL: nats://nats:4222
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+    networks:
+      default: null
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+    volumes:
+      - type: bind
+        source: /home/aparna/Desktop/itsm-h6/demo-state/identity
+        target: /identity-ca
+        read_only: true
+        bind: {}
+    build:
+      context: /home/aparna/Desktop/itsm-h6
+      dockerfile: Dockerfile
+    depends_on:
+      identity:
+        condition: service_healthy
+        required: true
+      migrate:
+        condition: service_completed_successfully
+        required: true
+      mockoon:
+        condition: service_healthy
+        required: true
+      nats:
+        condition: service_healthy
+        required: true
+      otel-collector:
+        condition: service_started
+        required: true
+      postgres:
+        condition: service_healthy
+        required: true
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import urllib.request
+          urllib.request.urlopen("http://127.0.0.1:8000/healthz", timeout=3)
+      timeout: 5s
+      interval: 3s
+      retries: 20
+      start_period: 10s
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 8000
+        published: "8001"
+        protocol: tcp
+  demo-init:
+    restart: "no"
+    command:
+      - sh
+      - -c
+      - mkdir -p /state && chown -R 10001:10001 /state && chmod 0755 /state
+    image: alpine:3.20.3
+    networks:
+      default: null
+    user: "0:0"
+    volumes:
+      - type: bind
+        source: /home/aparna/Desktop/itsm-h6/demo-state/identity
+        target: /state
+        bind: {}
+  identity:
+    deploy:
+      resources:
+        limits:
+          memory: "268435456"
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    command:
+      - python
+      - -m
+      - itsm_agent.simulators.identity
+      - --issuer
+      - https://identity:8443
+      - --audience
+      - itsm-audience
+      - --subject
+      - reviewer-a
+      - --subject
+      - reviewer-b
+      - --subject
+      - reviewer-intruder
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8443"
+      - --public-url
+      - https://identity:8443
+      - --tls-hostname
+      - identity
+      - --tls-hostname
+      - localhost
+      - --tls-hostname
+      - 127.0.0.1
+      - --state-dir
+      - /state
+      - --allow-container-bind
+    environment:
+      ITSM_ENV: staging
+    networks:
+      default: null
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - type: bind
+        source: /home/aparna/Desktop/itsm-h6/demo-state/identity
+        target: /state
+        bind: {}
+    build:
+      context: /home/aparna/Desktop/itsm-h6
+      dockerfile: Dockerfile
+    depends_on:
+      demo-init:
+        condition: service_completed_successfully
+        required: true
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import ssl, urllib.request
+          ctx = ssl.create_default_context(cafile="/state/simulator-ca.pem")
+          urllib.request.urlopen("https://localhost:8443/healthz", context=ctx, timeout=3)
+      timeout: 5s
+      interval: 3s
+      retries: 20
+      start_period: 5s
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 8443
+        published: "8444"
+        protocol: tcp
+  migrate:
+    restart: "no"
+    command:
+      - python
+      - -m
+      - migrations.apply
+      - --dsn
+      - postgresql://itsm:<redacted>@postgres:5432/itsm
+    environment:
+      PYTHONPATH: /app/src
+    networks:
+      default: null
+    build:
+      context: /home/aparna/Desktop/itsm-h6
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: true
+  mockoon:
+    deploy:
+      resources:
+        limits:
+          memory: "268435456"
+    restart: unless-stopped
+    command:
+      - --data
+      - /home/mockoon/data/mockoon.json
+      - --port
+      - "3001"
+      - --disable-admin-api
+    image: mockoon/cli:9.5.0
+    networks:
+      default: null
+    volumes:
+      - type: bind
+        source: /home/aparna/Desktop/itsm-h6/simulators/mockoon/mockoon.json
+        target: /home/mockoon/data/mockoon.json
+        read_only: true
+        bind: {}
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -f http://127.0.0.1:3001/health || exit 1
+      timeout: 3s
+      interval: 5s
+      retries: 12
+      start_period: 5s
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 3001
+        published: "3002"
+        protocol: tcp
+  nats:
+    deploy:
+      resources:
+        limits:
+          memory: "268435456"
+    restart: unless-stopped
+    command:
+      - -js
+      - -sd
+      - /data
+      - -m
+      - "8222"
+    image: nats:2.12.10-alpine
+    networks:
+      default: null
+    volumes:
+      - type: volume
+        source: nats-data
+        target: /data
+        volume: {}
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q -O /dev/null http://127.0.0.1:8222/healthz
+      timeout: 3s
+      interval: 5s
+      retries: 12
+      start_period: 3s
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 4222
+        published: "4223"
+        protocol: tcp
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 8222
+        published: "8223"
+        protocol: tcp
+  otel-collector:
+    deploy:
+      resources:
+        limits:
+          memory: "134217728"
+    restart: unless-stopped
+    command:
+      - --config=/etc/otel/config.yaml
+    image: otel/opentelemetry-collector-contrib:0.164.0
+    networks:
+      default: null
+    volumes:
+      - type: bind
+        source: /home/aparna/Desktop/itsm-h6/observability/otel/config.yaml
+        target: /etc/otel/config.yaml
+        read_only: true
+        bind: {}
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 4317
+        published: "4317"
+        protocol: tcp
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 4318
+        published: "4318"
+        protocol: tcp
+  postgres:
+    deploy:
+      resources:
+        limits:
+          memory: "536870912"
+    restart: unless-stopped
+    environment:
+      ITSM_RUNTIME_DB_PASSWORD: <redacted>
+      POSTGRES_DB: itsm
+      POSTGRES_PASSWORD: <redacted>
+      POSTGRES_USER: itsm
+    image: postgres:16.10-alpine
+    networks:
+      default: null
+    volumes:
+      - type: volume
+        source: postgres-data
+        target: /var/lib/postgresql/data
+        volume: {}
+      - type: bind
+        source: /home/aparna/Desktop/itsm-h6/docker/postgres/01-runtime-role.sh
+        target: /docker-entrypoint-initdb.d/01-runtime-role.sh
+        read_only: true
+        bind: {}
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}
+      timeout: 3s
+      interval: 5s
+      retries: 12
+      start_period: 5s
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 5432
+        published: "5532"
+        protocol: tcp
+  prometheus:
+    deploy:
+      resources:
+        limits:
+          memory: "268435456"
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    image: prom/prometheus:v3.15.1
+    networks:
+      default: null
+    volumes:
+      - type: bind
+        source: /home/aparna/Desktop/itsm-h6/observability/prometheus/prometheus.yml
+        target: /etc/prometheus/prometheus.yml
+        read_only: true
+        bind: {}
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q --spider http://127.0.0.1:9090/-/healthy
+      timeout: 3s
+      interval: 5s
+      retries: 12
+      start_period: 5s
+    ports:
+      - mode: ingress
+        host_ip: 127.0.0.1
+        target: 9090
+        published: "9091"
+        protocol: tcp
+  relay:
+    deploy:
+      resources:
+        limits:
+          memory: "268435456"
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    command:
+      - python
+      - -m
+      - itsm_agent.workers.relay
+    environment:
+      DATABASE_URL: postgresql://itsm_app:<redacted>@postgres:5432/itsm
+      ITSM_LOG_LEVEL: INFO
+      ITSM_OTEL_EXPORTER_ENDPOINT: http://otel-collector:4317
+      LOG_LEVEL: INFO
+      NATS_URL: nats://nats:4222
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+    networks:
+      default: null
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+    build:
+      context: /home/aparna/Desktop/itsm-h6
+      dockerfile: Dockerfile
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+        required: true
+      nats:
+        condition: service_healthy
+        required: true
+      otel-collector:
+        condition: service_started
+        required: true
+      postgres:
+        condition: service_healthy
+        required: true
+  retention:
+    deploy:
+      resources:
+        limits:
+          memory: "268435456"
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    command:
+      - python
+      - -m
+      - itsm_agent.workers.retention
+    environment:
+      DATABASE_URL: postgresql://itsm_app:<redacted>@postgres:5432/itsm
+      ITSM_LOG_LEVEL: INFO
+      ITSM_OTEL_EXPORTER_ENDPOINT: http://otel-collector:4317
+      ITSM_RETENTION_BACKOFF_SECONDS: "30"
+      ITSM_RETENTION_BATCH_SIZE: "10"
+      ITSM_RETENTION_INTERVAL_SECONDS: "60"
+      ITSM_RETENTION_LEASE_SECONDS: "60"
+      ITSM_RETENTION_MAX_ATTEMPTS: "5"
+      LOG_LEVEL: INFO
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+    networks:
+      default: null
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+    build:
+      context: /home/aparna/Desktop/itsm-h6
+      dockerfile: Dockerfile
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+        required: true
+      otel-collector:
+        condition: service_started
+        required: true
+      postgres:
+        condition: service_healthy
+        required: true
+  worker:
+    deploy:
+      resources:
+        limits:
+          memory: "536870912"
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    command:
+      - python
+      - -m
+      - itsm_agent.workers.audit_pipeline
+    environment:
+      DATABASE_URL: postgresql://itsm_app:<redacted>@postgres:5432/itsm
+      IDENTITY_API_BASE_URL: http://mockoon:3001
+      INFRA_API_BASE_URL: http://mockoon:3001
+      ITSM_API_BASE_URL: http://mockoon:3001
+      ITSM_LOG_LEVEL: INFO
+      ITSM_OTEL_EXPORTER_ENDPOINT: http://otel-collector:4317
+      LOG_LEVEL: INFO
+      NATS_URL: nats://nats:4222
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+    networks:
+      default: null
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+    build:
+      context: /home/aparna/Desktop/itsm-h6
+      dockerfile: Dockerfile
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+        required: true
+      mockoon:
+        condition: service_healthy
+        required: true
+      nats:
+        condition: service_healthy
+        required: true
+      otel-collector:
+        condition: service_started
+        required: true
+      postgres:
+        condition: service_healthy
+        required: true
+networks:
+  default:
+    name: itsm_default
+volumes:
+  nats-data:
+    name: itsm_nats-data
+  postgres-data:
+    name: itsm_postgres-data

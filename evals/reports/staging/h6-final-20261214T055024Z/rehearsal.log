@@ -1,0 +1,22 @@
+
+=== staging end-to-end rehearsal ===
+tenant            : 15b44433-586c-4996-a106-87ca4776da89
+mode              : external-consumer
+finding           : 0549ba49-19b6-4d41-9522-5b4a5590cfde (MISSING_APPROVAL)
+finding status    : OPEN -> OPEN (after investigation) -> VERIFIED (after review)
+investigation     : COMPLETED
+model calls used  : 1 (budget 3)
+proposal          : ADVISORY -- not applied to the finding lifecycle
+evidence bundle   : fetched (before the lifecycle; status OPEN)
+audit trail       : VERIFIED -- 3 transition(s), final status VERIFIED, distinct verifier=True
+
+This run does NOT prove:
+  - The source event is a simulated CloudTrail record, not a real AWS API call; no cloud account was involved.
+  - The model PROPOSES. It cannot authorize an action, cannot change a finding status, and cannot run a command.
+  - 3 lifecycle transition(s) were accepted by the API. The reviewers are simulator-issued identities: a real identity provider was not exercised, and the policy engine authorizes every transition independently of who signed the token.
+  - No production credentials were used; every secret came from the operator's environment.
+  - The proposal cited 1 evidence id(s); every one resolves to a persisted, redacted reference among the 1 available, and every one was rendered into the prompt the model saw. Resolvability and presence are not evidential sufficiency: nothing here judges whether the evidence is adequate to justify the outcome.
+  - The LLM budget bounds the number of real, billed model calls; it is not a quality or accuracy guarantee.
+  - Nothing was sent to a real ITSM system: Mockoon stands in for Jira Service Management and ServiceNow.
+
+report: /tmp/opencode/h6-final/h6-final-20261214T055024Z/e2e.json

@@ -1,0 +1,135 @@
+{
+  "all_passed": true,
+  "api_base_url": "http://127.0.0.1:8001",
+  "finished_at": "2026-12-14T05:51:00.302708+00:00",
+  "git_sha": "b7b9da4fa2d8e4d09623f44c8b40cd04679a33b9",
+  "scenarios": [
+    {
+      "checks": [
+        {
+          "check": "event published while the consumer was stopped is processed on start",
+          "detail": {
+            "findings": 1,
+            "start_exit": 0
+          },
+          "ok": true
+        },
+        {
+          "check": "replay after restart did not duplicate the finding",
+          "detail": {
+            "findings": 1,
+            "restart_exit": 0
+          },
+          "ok": true
+        },
+        {
+          "check": "a new event is still processed after the restart",
+          "detail": {
+            "findings": 1
+          },
+          "ok": true
+        },
+        {
+          "check": "each source event maps to exactly one finding",
+          "detail": {
+            "duplicates": {},
+            "missing": [],
+            "ok": true,
+            "per_event": {
+              "449c6b3f-2065-4e22-a7df-1011fd0c9925": 1,
+              "c291e455-e9e2-4756-8a6a-3f871371489c": 1
+            }
+          },
+          "ok": true
+        }
+      ],
+      "counts": {
+        "duplicates": {},
+        "missing": [],
+        "ok": true,
+        "per_event": {
+          "449c6b3f-2065-4e22-a7df-1011fd0c9925": 1,
+          "c291e455-e9e2-4756-8a6a-3f871371489c": 1
+        }
+      },
+      "id": "E2E-08",
+      "name": "consumer restart and recovery",
+      "restart_evidence": [
+        {
+          "command": "docker compose stop worker",
+          "exit_code": 0,
+          "stderr": "Container itsm-worker-1 Stopping \n Container itsm-worker-1 Stopped",
+          "stdout": "",
+          "step": "stop"
+        },
+        {
+          "command": "docker compose start worker",
+          "exit_code": 0,
+          "stderr": "sm-mockoon-1 Waiting \n Container itsm-nats-1 Waiting \n Container itsm-postgres-1 Waiting \n Container itsm-mockoon-1 Healthy \n Container itsm-postgres-1 Healthy \n Container itsm-migrate-1 Starting \n Container itsm-nats-1 Healthy \n Container itsm-migrate-1 Started \n Container itsm-migrate-1 Waiting \n Container itsm-migrate-1 Exited \n Container itsm-worker-1 Starting \n Container itsm-worker-1 Started",
+          "stdout": "",
+          "step": "start"
+        },
+        {
+          "command": "docker compose restart worker",
+          "exit_code": 0,
+          "stderr": "Container itsm-worker-1 Restarting \n Container itsm-worker-1 Started",
+          "stdout": "",
+          "step": "restart"
+        }
+      ],
+      "status": "PASS"
+    },
+    {
+      "expected_status": 200,
+      "id": "E2E-09/own_tenant",
+      "name": "tenant isolation: own_tenant",
+      "observed_status": 200,
+      "status": "PASS"
+    },
+    {
+      "expected_status": 403,
+      "id": "E2E-09/foreign_tenant",
+      "name": "tenant isolation: foreign_tenant",
+      "observed_status": 403,
+      "status": "PASS"
+    },
+    {
+      "expected_status": 401,
+      "id": "E2E-09/unknown_principal",
+      "name": "tenant isolation: unknown_principal",
+      "observed_status": 401,
+      "status": "PASS"
+    },
+    {
+      "expected_status": 401,
+      "id": "E2E-09/no_credentials",
+      "name": "tenant isolation: no_credentials",
+      "observed_status": 401,
+      "status": "PASS"
+    },
+    {
+      "id": "E2E-09",
+      "name": "tenant isolation",
+      "status": "PASS",
+      "verdict": {
+        "expected": {
+          "foreign_tenant": 403,
+          "no_credentials": 401,
+          "own_tenant": 200,
+          "unknown_principal": 401
+        },
+        "mismatches": {},
+        "observed": {
+          "foreign_tenant": 403,
+          "no_credentials": 401,
+          "own_tenant": 200,
+          "unknown_principal": 401
+        },
+        "ok": true
+      }
+    }
+  ],
+  "started_at": "2026-12-14T05:50:28.542645+00:00",
+  "tenant_id": "15b44433-586c-4996-a106-87ca4776da89",
+  "tool": "e2e_recovery_run"
+}
