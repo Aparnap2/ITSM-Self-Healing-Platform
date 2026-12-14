@@ -1202,3 +1202,160 @@ async def test_a_findings_request_failure_is_recorded_and_does_not_abort(
     assert "request failed" in rows[0].detail
     assert report.diagnostics["auth_failure"]["http_status"] is None
     assert report.verdict == "FAIL"
+
+
+# ---------------------------------------------------------------------------
+# NATS 2.12 reports consumers under stream_detail, not account consumer_detail.
+# A live stack returned {"consumer_detail": null, "stream_detail": [...]}, the
+# parser found nothing, and readiness failed a healthy topology. These pin the
+# shape that actually occurs.
+# ---------------------------------------------------------------------------
+
+_LIVE_JSZ_SHAPE: dict[str, Any] = {
+    "streams": 2,
+    "consumers": 1,
+    "account_details": [
+        {
+            "name": "$G",
+            "consumer_detail": None,
+            "stream_detail": [
+                {
+                    "name": "ITSM_EVENTS",
+                    "consumer_detail": [
+                        {
+                            # The live summary view: config is null and the
+                            # durable name is the consumer's own name.
+                            "name": "itsm-workflow",
+                            "config": None,
+                        }
+                    ],
+                },
+                {"name": "ITSM_DLQ", "consumer_detail": None},
+            ],
+        }
+    ],
+}
+
+
+def test_durable_consumers_are_found_under_stream_detail(readiness_module: ModuleType) -> None:
+    assert readiness_module.extract_durable_consumers(_LIVE_JSZ_SHAPE) == ["itsm-workflow"]
+
+
+def test_durable_consumers_are_found_at_account_level(readiness_module: ModuleType) -> None:
+    body = {
+        "account_details": [
+            {"consumer_detail": [{"config": {"durable_name": "itsm-workflow"}}]},
+        ]
+    }
+
+    assert readiness_module.extract_durable_consumers(body) == ["itsm-workflow"]
+
+
+def test_durable_consumers_are_empty_when_no_accounts(readiness_module: ModuleType) -> None:
+    assert readiness_module.extract_durable_consumers({}) == []
+
+
+def test_durable_consumers_rejects_a_malformed_stream_detail(readiness_module: ModuleType) -> None:
+    with pytest.raises(ValueError):
+        readiness_module.extract_durable_consumers(
+            {"account_details": [{"stream_detail": "not-a-list"}]}
+        )
+
+
+async def test_jetstream_passes_on_the_live_stream_detail_shape(
+    readiness_module: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class _FakeResponse:
+        status_code = 200
+
+        def json(self) -> dict[str, Any]:
+            return _LIVE_JSZ_SHAPE
+
+    class _FakeClient:
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            pass
+
+        async def __aenter__(self) -> _FakeClient:
+            return self
+
+        async def __aexit__(self, *args: Any) -> None:
+            return None
+
+        async def get(self, *args: Any, **kwargs: Any) -> _FakeResponse:
+            return _FakeResponse()
+
+    monkeypatch.setattr(readiness_module.httpx, "AsyncClient", _FakeClient)
+
+    report = _report(readiness_module)
+    await readiness_module.check_jetstream(report)
+
+    rows = [c for c in report.checks if c.name == "nats jetstream"]
+    assert len(rows) == 1
+    assert rows[0].verdict == "PASS"
+
+
+async def test_pipeline_processes_accepts_the_live_stream_detail_shape(
+    readiness_module: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class _FakeResponse:
+        status_code = 200
+
+        def json(self) -> dict[str, Any]:
+            return _LIVE_JSZ_SHAPE
+
+    class _FakeClient:
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            pass
+
+        async def __aenter__(self) -> _FakeClient:
+            return self
+
+        async def __aexit__(self, *args: Any) -> None:
+            return None
+
+        async def get(self, *args: Any, **kwargs: Any) -> _FakeResponse:
+            return _FakeResponse()
+
+    class _Cursor:
+        def __enter__(self) -> _Cursor:
+            return self
+
+        def __exit__(self, *args: Any) -> None:
+            return None
+
+        def execute(self, *args: Any, **kwargs: Any) -> None:
+            return None
+
+        def fetchone(self) -> tuple[int, int, int, int]:
+            return (0, 0, 0, 0)
+
+    class _Conn:
+        def __enter__(self) -> _Conn:
+            return self
+
+        def __exit__(self, *args: Any) -> None:
+            return None
+
+        def cursor(self) -> _Cursor:
+            return _Cursor()
+
+    monkeypatch.setattr(readiness_module.httpx, "AsyncClient", _FakeClient)
+    monkeypatch.setattr(readiness_module.psycopg, "connect", lambda *a, **k: _Conn())
+    monkeypatch.setattr(
+        readiness_module,
+        "_env",
+        lambda key, default="": (
+            "http://127.0.0.1:8223"
+            if "MONITOR" in key
+            else "postgresql://itsm:itsm@127.0.0.1:5544/itsm_test"
+        ),
+    )
+
+    report = _report(readiness_module)
+    await readiness_module.check_pipeline_processes(report)
+
+    rows = [c for c in report.checks if c.name == "pipeline processes"]
+    assert rows == []
+    backlog = [c for c in report.checks if c.name == "outbox backlog"]
+    assert len(backlog) == 1
+    assert backlog[0].verdict == "NOT APPLICABLE"
