@@ -35,6 +35,7 @@ import asyncio
 import json
 import os
 import sys
+import time
 import uuid
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -333,6 +334,7 @@ class StagingOptions:
     tenant_id: UUID = field(default_factory=uuid.uuid4)
     poll_seconds: float = DEFAULT_POLL_SECONDS
     llm_budget_calls: int = 3
+    run_id: str = ""
 
     @property
     def dsn(self) -> str:
@@ -785,6 +787,8 @@ async def run_staging(options: StagingOptions) -> tuple[dict[str, Any], int]:
             inner=model, budget=options.llm_budget_calls, debug_dir=Path("/tmp")
         )
         investigation_status = "SKIPPED"
+        investigation_latency: float | None = None
+        request_id: str | None = None
         proposal: InvestigationProposal | None = None
         if should_investigate(finding, enabled=True):
             # The proposal ledger is append-only and ordered oldest-first, so
@@ -798,20 +802,35 @@ async def run_staging(options: StagingOptions) -> tuple[dict[str, Any], int]:
                     options.tenant_id, finding.id
                 )
             }
+            requests_before = {
+                record.id
+                for record in await repositories.investigation.list_requests_for_finding(
+                    options.tenant_id, finding.id
+                )
+            }
             service = InvestigationService(
                 repositories.investigation,
                 model=budgeted,
                 evidence_source=build_evidence_source(repositories.pool),
             )
+            investigation_started = time.perf_counter()
             investigation_status = await service.investigate_finding(
                 tenant_id=options.tenant_id,
                 finding=finding,
                 evidence_snapshot_ids=(source_event.event_id,),
                 requested_by="staging-e2e-runner",
             )
+            investigation_latency = time.perf_counter() - investigation_started
             after = await repositories.investigation.list_proposals_for_finding(
                 options.tenant_id, finding.id
             )
+            requests_after = await repositories.investigation.list_requests_for_finding(
+                options.tenant_id, finding.id
+            )
+            fresh_requests = [
+                record for record in requests_after if record.id not in requests_before
+            ]
+            request_id = str(fresh_requests[0].id) if len(fresh_requests) == 1 else None
             proposal_record = _the_proposal_this_run_wrote(before, after)
             if proposal_record is not None:
                 proposal = InvestigationProposal(
@@ -999,6 +1018,7 @@ async def run_staging(options: StagingOptions) -> tuple[dict[str, Any], int]:
             started_at=started_at,
             record=record,
             source_event_id=source_event.event_id,
+            source_payload_hash=str(source_event.payload_hash),
             ingest_outcome=ingest_outcome.value,
             webhook_result=webhook_result,
             finding=finding,
@@ -1007,6 +1027,8 @@ async def run_staging(options: StagingOptions) -> tuple[dict[str, Any], int]:
             status_final=status_final,
             investigation_status=investigation_status,
             proposal=proposal,
+            request_id=request_id,
+            investigation_latency=investigation_latency,
             model_calls_used=budgeted.calls_used,
             llm_budget_calls=options.llm_budget_calls,
             bundle=bundle,
@@ -1122,6 +1144,7 @@ def _build_report(
     started_at: datetime,
     record: dict[str, Any],
     source_event_id: UUID,
+    source_payload_hash: str,
     ingest_outcome: str,
     webhook_result: dict[str, Any],
     finding: Finding,
@@ -1130,6 +1153,8 @@ def _build_report(
     status_final: str,
     investigation_status: str,
     proposal: InvestigationProposal | None,
+    request_id: str | None,
+    investigation_latency: float | None,
     model_calls_used: int,
     llm_budget_calls: int,
     bundle: dict[str, Any],
@@ -1146,6 +1171,9 @@ def _build_report(
     """Assemble the run report. It states what the run does and does not prove."""
     proposal_json = (
         {
+            "investigation_id": str(proposal.investigation_id),
+            "model_version": proposal.model_version,
+            "prompt_version": proposal.prompt_version,
             "hypothesis": proposal.hypothesis,
             "supporting_evidence": [str(x) for x in proposal.supporting_evidence],
             "contradicting_evidence": [str(x) for x in proposal.contradicting_evidence],
@@ -1171,6 +1199,8 @@ def _build_report(
         )
     return {
         "run": {
+            "run_id": options.run_id
+            or f"staging-{options.tenant_id}-{started_at.strftime('%Y%m%dT%H%M%SZ')}",
             "started_at": started_at.isoformat(),
             "finished_at": datetime.now(tz=UTC).isoformat(),
             "mode": "in-process" if options.in_process else "external-consumer",
@@ -1182,6 +1212,7 @@ def _build_report(
         "steps": log.steps,
         "source_event": {
             "event_id": str(source_event_id),
+            "payload_hash": source_payload_hash,
             "source": "cloudtrail",
             "event_type": record.get("eventName"),
             "ingest_outcome": ingest_outcome,
@@ -1199,6 +1230,12 @@ def _build_report(
         },
         "investigation": {
             "status": investigation_status,
+            "request_id": request_id,
+            "model_version": proposal.model_version if proposal is not None else None,
+            "prompt_version": proposal.prompt_version if proposal is not None else None,
+            "latency_seconds": (
+                round(investigation_latency, 3) if investigation_latency is not None else None
+            ),
             "model_calls_used": model_calls_used,
             "llm_budget_calls": llm_budget_calls,
             "proposal": proposal_json,
@@ -1304,6 +1341,11 @@ def _parse_args(argv: Sequence[str]) -> argparse.Namespace:
         help="How long to wait for the finding to appear (default: %(default)s).",
     )
     parser.add_argument(
+        "--run-id",
+        default="",
+        help="Identifier recorded in the report for this rehearsal (default: derived).",
+    )
+    parser.add_argument(
         "--tenant-id",
         default="",
         help=(
@@ -1372,6 +1414,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         tenant_id=uuid.UUID(args.tenant_id) if args.tenant_id else uuid.uuid4(),
         poll_seconds=args.poll_seconds,
         llm_budget_calls=budget,
+        run_id=args.run_id,
     )
 
     try:

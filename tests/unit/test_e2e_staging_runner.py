@@ -312,6 +312,7 @@ def test_report_states_that_the_proposal_is_advisory() -> None:
         started_at=__import__("datetime").datetime.now(__import__("datetime").UTC),
         record=runner.malicious_cloudtrail_record(),
         source_event_id=uuid.uuid4(),
+        source_payload_hash="0" * 64,
         ingest_outcome="ACCEPTED",
         webhook_result={"status_code": 202, "body": "{}"},
         finding=finding,
@@ -320,6 +321,8 @@ def test_report_states_that_the_proposal_is_advisory() -> None:
         status_final="VERIFIED",
         investigation_status="COMPLETED",
         proposal=None,
+        request_id=None,
+        investigation_latency=None,
         model_calls_used=1,
         llm_budget_calls=3,
         bundle={},
@@ -800,3 +803,66 @@ def test_two_new_proposals_fail_the_rehearsal_instead_of_picking_one() -> None:
 
     with pytest.raises(runner.StagingRunError):  # noqa: SLF001
         runner._the_proposal_this_run_wrote(set(), [first, second])  # noqa: SLF001
+
+
+def test_the_report_carries_the_artifact_fields_the_qualification_requires() -> None:
+    """Every field `docs/release-qualification.md` lists must be in the report.
+
+    An absent field is a failure, not a note, so this pins the ones that are
+    assembled from the run rather than copied from a step.
+    """
+    from itsm_agent.domain.models import Finding, Severity
+
+    finding = Finding(
+        id=uuid.uuid4(),
+        tenant_id=uuid.uuid4(),
+        finding_type="PRIVILEGE_ESCALATION",
+        severity=Severity.P2,
+        status="OPEN",
+        title="t",
+        description="d",
+        detected_at=__import__("datetime").datetime.now(__import__("datetime").UTC),
+        rule_version="detection-rules-v2",
+        risk_score=70,
+        outcome="SUSPICIOUS",
+    )
+    options = runner.StagingOptions(
+        env=_env(),
+        api_base_url="http://127.0.0.1:8000",
+        report_path=Path("/tmp/report.json"),
+        run_id="h6-test-run",
+    )
+    request_id = uuid.uuid4()
+    report = runner._build_report(  # noqa: SLF001 - report contract
+        options=options,
+        log=runner.RunLog(),
+        started_at=__import__("datetime").datetime.now(__import__("datetime").UTC),
+        record=runner.malicious_cloudtrail_record(),
+        source_event_id=uuid.uuid4(),
+        source_payload_hash="1" * 64,
+        ingest_outcome="ACCEPTED",
+        webhook_result={"status_code": 202, "body": "{}"},
+        finding=finding,
+        status_before_investigation="OPEN",
+        status_after_investigation="OPEN",
+        status_final="VERIFIED",
+        investigation_status="COMPLETED",
+        proposal=None,
+        request_id=str(request_id),
+        investigation_latency=1.234,
+        model_calls_used=1,
+        llm_budget_calls=3,
+        bundle={},
+        bundle_error="",
+        model_failure=None,
+        debug_path=None,
+    )
+
+    assert report["run"]["run_id"] == "h6-test-run"
+    assert report["run"]["started_at"]
+    assert report["source_event"]["payload_hash"] == "1" * 64
+    assert report["investigation"]["request_id"] == str(request_id)
+    assert report["investigation"]["latency_seconds"] == 1.234
+    # Nothing was invented for the proposal-derived fields.
+    assert report["investigation"]["model_version"] is None
+    assert report["investigation"]["prompt_version"] is None
