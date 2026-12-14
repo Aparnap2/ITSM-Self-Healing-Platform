@@ -572,11 +572,11 @@ async def check_observability(report: Readiness) -> None:
 async def check_pipeline_processes(report: Readiness) -> None:
     """Verify durable consumer topology and outbox state.
 
-    NOTE: A durable consumer persisting in NATS does not prove the worker
-    process is alive. This check verifies that the durable consumer exists
-    with the correct name and configuration. Worker process liveness is NOT
-    yet verified (H4 is pending). If the consumer is absent, the check fails
-    even when the outbox is empty.
+    NOTE: the compose check proves the ``worker`` service is running, and this
+    check proves the durable consumer exists with the right configuration.
+    Neither proves the pipeline is draining events; that is asserted end to end
+    by the rehearsal (H6 / R10), not inferred from process liveness. If the
+    consumer is absent, the check fails even when the outbox is empty.
     """
     # Verify the durable consumer exists (topology check, not process liveness).
     nats_url = _env("ITSM_NATS_MONITOR_URL", "http://127.0.0.1:8223")
