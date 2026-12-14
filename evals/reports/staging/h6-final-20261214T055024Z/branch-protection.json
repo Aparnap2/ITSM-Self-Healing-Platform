@@ -1,0 +1,9 @@
+{
+  "strict": true,
+  "required_contexts": 15,
+  "enforce_admins": true,
+  "force_pushes": false,
+  "deletions": false,
+  "required_approving_reviews": 0,
+  "note": "0 required approving reviews because the repository is solo-maintained and GitHub does not allow a PR author to approve their own PR; this is recorded, not waived."
+}

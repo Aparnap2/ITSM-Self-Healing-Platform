@@ -1,0 +1,20 @@
+evidence directory: /tmp/opencode/h6-final/h6-final-20261214T055024Z/capture
+manifest: /tmp/opencode/h6-final/h6-final-20261214T055024Z/capture/manifest.json (20 artifacts)
+  screenshot PASS     10-prometheus-ingestion-after-run.png
+  screenshot PASS     11-api-metrics-after-run.png
+  screenshot PASS     20-findings-list.png
+  screenshot PASS     21-investigation-evidence.png
+  screenshot PASS     22-human-review-decisions.png
+  screenshot PASS     23-evidence-report-bundle.png
+  screenshot PASS     24-transition-audit-trail.png
+  screenshot PASS     25-cross-tenant-rejected.png
+  screenshot PASS     26-unknown-principal-rejected.png
+  screenshot PASS     27-no-credentials-rejected.png
+  screenshot PASS     28-prometheus-targets-after-restart.png
+  screenshot PASS     29-empty-findings-list.png
+  capture    PASS     compose-ps.json (13398 bytes)
+  capture    PASS     prometheus-targets.json (3939 bytes)
+  capture    PASS     oidc-discovery.json (512 bytes)
+  capture    PASS     oidc-jwks.json (518 bytes)
+  capture    PASS     auth-matrix.json (904 bytes)
+  capture    PASS     api-metrics.txt (18723 bytes)

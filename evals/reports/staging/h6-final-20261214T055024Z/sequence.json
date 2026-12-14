@@ -1,0 +1,17 @@
+{
+  "run_id": "h6-final-20261214T055024Z",
+  "commit_sha": "b7b9da4fa2d8e4d09623f44c8b40cd04679a33b9",
+  "tenant_id": "15b44433-586c-4996-a106-87ca4776da89",
+  "empty_tenant_id": "8f1278b2-6311-49de-bf46-fb4362b60b5e",
+  "finding_id": "0549ba49-19b6-4d41-9522-5b4a5590cfde",
+  "steps": {
+    "provision": 0,
+    "rehearsal": 0,
+    "recovery": 0,
+    "capture": 0,
+    "junit": 0,
+    "compose_config": 0,
+    "compose_ps": 0,
+    "compose_images": 0
+  }
+}

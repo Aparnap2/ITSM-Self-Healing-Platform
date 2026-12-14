@@ -1,0 +1,49 @@
+{
+  "results": [
+    {
+      "active": true,
+      "audited_tenants": [
+        "11111111-1111-1111-1111-111111111111",
+        "2c241baa-f845-4238-b410-c2c084dbea40",
+        "c9ef4fd2-ec5a-4d33-981d-e80734e71b8e",
+        "15b44433-586c-4996-a106-87ca4776da89",
+        "8f1278b2-6311-49de-bf46-fb4362b60b5e"
+      ],
+      "authorization_version": "20",
+      "issuer": "https://identity:8443",
+      "outcome": "UPDATED",
+      "roles": [
+        "reviewer"
+      ],
+      "subject": "reviewer-a",
+      "tenant_ids": [
+        "11111111-1111-1111-1111-111111111111",
+        "15b44433-586c-4996-a106-87ca4776da89",
+        "8f1278b2-6311-49de-bf46-fb4362b60b5e"
+      ]
+    },
+    {
+      "active": true,
+      "audited_tenants": [
+        "11111111-1111-1111-1111-111111111111",
+        "2c241baa-f845-4238-b410-c2c084dbea40",
+        "c9ef4fd2-ec5a-4d33-981d-e80734e71b8e",
+        "15b44433-586c-4996-a106-87ca4776da89",
+        "8f1278b2-6311-49de-bf46-fb4362b60b5e"
+      ],
+      "authorization_version": "20",
+      "issuer": "https://identity:8443",
+      "outcome": "UPDATED",
+      "roles": [
+        "reviewer"
+      ],
+      "subject": "reviewer-b",
+      "tenant_ids": [
+        "11111111-1111-1111-1111-111111111111",
+        "15b44433-586c-4996-a106-87ca4776da89",
+        "8f1278b2-6311-49de-bf46-fb4362b60b5e"
+      ]
+    }
+  ],
+  "role": "itsm"
+}

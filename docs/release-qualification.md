@@ -142,7 +142,134 @@ None of that is a rehearsal. There is no artifact in
 solo-maintained; `main` requires 0 approving reviews because GitHub does not
 permit a PR author to approve their own PR. This is recorded, not waived.
 
+### Status of `b7b9da4` (H6 integrated release candidate)
 
+Recorded 2026-12-14 against `b7b9da4fa2d8e4d09623f44c8b40cd04679a33b9`, the
+squash-merged integration of H2, H3, H4, H5 and the H6 evidence tooling.
+
+Evidence root: `evals/reports/staging/h6-final-20261214T055024Z/`. Every
+artifact below was produced at this SHA: the rehearsal report carries
+`git_sha = b7b9da4…`, the recovery report carries `git_sha = b7b9da4…`, the
+capture manifest carries `commit_sha = b7b9da4…` with `git_tree_clean = true`,
+and every CI JUnit stamp carries `sha=b7b9da4…` / `run_id=49222387644`.
+Nothing in this record is averaged from an earlier branch head.
+
+Row vocabulary, applied per row: **IMPLEMENTED** (code or docs exist),
+**TESTED** (a named test exercises it), **CAPTURED** (an artifact records a
+live state), **VERIFIED** (this record establishes the claim for this SHA).
+
+| # | Requirement | Status | Evidence at this SHA |
+| --- | --- | --- | --- |
+| R1 | Strict verification on the exact `main` SHA | **VERIFIED** | `main = b7b9da4…`; push run `49222387644` has `headSha = b7b9da4…` and 15/15 jobs `success`; branch protection `strict: true`, 15 required contexts, admins enforced, force-push and deletion blocked (`branch-protection.json`). |
+| R2 | PostgreSQL tenant isolation under the runtime role | **TESTED** | `tests/integration/test_rls_tenant_isolation.py` (10), `test_runtime_database_safety.py` (21) in the Integration job against real PostgreSQL; the API runs as the constrained `itsm_app` role, and the lifespan rejects a role that can bypass RLS. |
+| R3 | NATS restart, redelivery, durable state | **TESTED** | `tests/integration/test_nats_replay.py` (3), `test_audit_pipeline_durable.py` (5) in CI; live recovery scenario E2E-08 below (event relayed while the consumer was stopped, processed on start, replay did not duplicate). |
+| R4 | Container-managed consumer lifecycle | **VERIFIED** | Compose `worker` runs `python -m itsm_agent.workers.audit_pipeline` (one durable consumer, both event kinds); readiness reports `pipeline processes PASS` for durable `itsm-workflow`; E2E-08 stops/starts/restarts the container and asserts processing resumes without duplication. |
+| R5 | Audit immutability and evidence provenance | **VERIFIED** | Migration `017` revokes UPDATE/DELETE/TRUNCATE on `review_decisions` from `itsm_app` and adds a rejecting trigger; `test_evidence_production.py` (4), `test_retention.py` and `test_review_decisions.py` (6) in CI; live run fetched the bundle (200) and the audit trail was `verified=True`, `verifier_is_distinct=True`, 3 transitions, final `VERIFIED`. |
+| R6 | Cross-tenant negative tests | **VERIFIED** | `test_tenant_isolation.py`, `test_tenant_integrity.py` (8), `test_tenant_propagation.py` (5) in CI; live E2E-09: own tenant 200, foreign tenant 403, unknown principal 401, no credentials 401. |
+| R7 | Docs-to-implementation reconciliation | **VERIFIED** | H5 (PR #37) rewrote SOP-04 for the bind-not-recreate restart semantics, reconciled README/PRD/architecture, and marked CONTAINER-001..003, TENANT-001..004, NATS-DUR-001 `IMPLEMENTED` in `docs/specs/ACCEPTANCE_MATRIX_V1.yaml`. |
+| R8 | CI artifact / commit-SHA consistency | **VERIFIED** | Run `49222387644` on `b7b9da4…`: all 7 JUnit artifacts downloaded; every `.meta` stamp matches the SHA and run id; `tools/ci_summary.py --require-stamps --max-skipped 0` exits 0 with 940 unique tests, 0 failures, 0 skips (`ci-summary.txt`). Job results are the API's, mapped to needs keys in `ci-needs-derived.json` (derived, not the workflow's own `toJSON(needs)`). |
+| R9 | Explicit unverified production limitations | **VERIFIED** | The limitations below, plus the "does not prove" list the rehearsal embeds in `e2e.json` and `## What a green pipeline does not prove` in this document. No production-readiness claim is made. |
+| R10 | End-to-end execution on the integrated SHA | **VERIFIED** (demo scope) | Real Compose topology (PostgreSQL, NATS, API, worker, relay, retention, Mockoon, identity simulator, OTel, Prometheus), no mocks for infra; rehearsal + recovery + JUnit below. |
+| R11 | Screenshot evidence of running state | **CAPTURED** | 12 live captures from the running stack (`capture/manifest.json`); each is a genuine PNG with recorded dimensions, digest and browser version. A screenshot proves visible state at capture, not backend correctness. |
+
+#### R10: end-to-end execution
+
+`sequence.json` records every step's exit code: provision 0, rehearsal 0,
+recovery 0, capture 0, junit 0, compose config/ps/images 0.
+
+| Stage | Evidence in `e2e.json` / `recovery.json` |
+| --- | --- |
+| Event ingestion | Signed webhook `202 accepted`; source event durably `ACCEPTED` (`payload_hash` recorded) |
+| Outbox → NATS → consumer | Relay `published`; the separately running container consumer `detected` the finding |
+| Detection | `MISSING_APPROVAL`, severity P2, outcome SUSPICIOUS |
+| Investigation | `COMPLETED`, 1 model call of budget 3, `latency_seconds` measured, request `0a64d7c2…` |
+| Evidence validation | Grounding `checked`, `in_snapshot`, `resolves_to_persisted_evidence` all true; bundle fetched (HTTP 200) |
+| Human review | `ACKNOWLEDGED` and `RESOLVED` by reviewer-a, `VERIFIED` by reviewer-b, all accepted |
+| Report generation | Evidence bundle + transitions endpoint captured; audit trail verified with a distinct verifier |
+| Restart / recovery | E2E-08: worker stopped, event relayed, worker started → exactly one finding; restart → still one; a new event still processed |
+| Tenant isolation | E2E-09: 200 / 403 / 401 / 401 as above |
+| Failure paths | The three rejection states and the empty state are asserted (below); a refused transition, failed grounding or unverified trail would fail the JUnit projection rather than be reported as a pass |
+
+The JUnit projection (`junit.xml`, `tools/h6_evidence_report.py`) has 14
+testcases, 0 failures, 0 skipped: 5 stage outcomes, 3 accepted transitions,
+and 6 recovery scenarios. It is a projection of recorded fields, not a
+second evaluation; a missing field is a failed testcase.
+
+#### R11: captured states
+
+| Artifact | Scenario | Result | Dimensions | HTTP assertion |
+| --- | --- | --- | --- | --- |
+| `10-prometheus-ingestion-after-run.png` | R11-ARTIFACT | PASS | 1440x1100 | - |
+| `11-api-metrics-after-run.png` | R11-ARTIFACT | PASS | 1440x1100 | - |
+| `20-findings-list.png` | R11-VIEW-01 findings list | PASS | 1440x1100 | 200→200 |
+| `21-investigation-evidence.png` | R11-VIEW-02 finding with linked evidence | PASS | 1440x1100 | 200→200 |
+| `22-human-review-decisions.png` | R11-VIEW-03 review decisions | PASS | 1440x1100 | 200→200 |
+| `23-evidence-report-bundle.png` | R11-VIEW-04 evidence bundle | PASS | 1440x1100 | 200→200 |
+| `24-transition-audit-trail.png` | R11-VIEW-05 transition audit trail | PASS | 1440x1100 | 200→200 |
+| `25-cross-tenant-rejected.png` | R11-VIEW-06 cross-tenant rejected | PASS | 1440x1100 | 403→403 |
+| `26-unknown-principal-rejected.png` | R11-VIEW-07 unknown principal rejected | PASS | 1440x1100 | 401→401 |
+| `27-no-credentials-rejected.png` | R11-VIEW-08 missing credentials rejected | PASS | 1440x1100 | 401→401 |
+| `28-prometheus-targets-after-restart.png` | R11-VIEW-09 scrape targets after restart | PASS | 1440x1100 | 200→200 |
+| `29-empty-findings-list.png` | R11-VIEW-10 empty findings list | PASS | 1440x1100 | 200→200, body `[]` |
+
+The product is **headless by design**: these are live authenticated API
+surfaces rendered by the browser, not a dashboard, and they are labelled as
+such in the manifest (`environment.product_ui`).
+
+#### Capture tooling: the four pre-qualification checks
+
+1. **Proxy boundary.** The bearer-injecting proxy binds `127.0.0.1` only,
+   serves origin-form `GET` only (absolute-form and `//host` are 400),
+   answers `CONNECT` with 405, cannot re-target its fixed upstream, logs
+   nothing (the bearer never reaches a log), and refuses redirects so
+   `Authorization` cannot follow a `Location`. Unit tests cover injection and
+   byte-for-byte passthrough (200 and 403), forwarder/tunnel refusal, and a
+   redirector whose target host is never contacted. It sits outside the
+   application trust boundary: it observes and forwards, never authorizes.
+2. **Genuine browser output.** Each entry records `captured_at_utc`, PNG
+   signature + IHDR dimensions, SHA-256, byte size, MIME type, and the browser
+   binary and version (`Google Chrome 159.0.8154.58`). An HTML error page
+   written in place of a screenshot is a FAIL.
+3. **Negative states assert semantics.** Each view is probed against the API
+   before it is photographed (200/403/401/401, and 200 with `[]` for the empty
+   state), and a mismatch flips the view to FAIL regardless of the pixels.
+4. **Manifest completeness with no defaults.** `provenance` carries commit
+   SHA (validated), branch, tree cleanliness and dirty paths, CI run id /
+   workflow / attempt, e2e report path / result / exit code, application
+   version and its source, browser version, UTC capture time, and a `missing`
+   list that is empty here. Under `--views`, a dirty tree or a missing
+   determinable field exits 2; an artifact with no recorded outcome is
+   `UNKNOWN`, never `PASS`.
+
+#### Evidence semantics
+
+An E2E pass means the *workflow* was exercised; a screenshot means the *visible
+state at capture*; the logs and JUnit mean the *execution path*; the manifest is
+*provenance*. No one of them substitutes for another: a screenshot alone does
+not prove backend correctness, and a passing E2E alone does not prove UI
+correctness.
+
+#### Limitations of this record
+
+- **Not production-qualified.** A single-host Compose deployment says nothing
+  about HA, failover, throughput, multi-region behaviour, or production
+  security. No such claim is made.
+- The product is headless; R11 captures API surfaces, not a user interface.
+- The H8-H10 workflows (`staging-parity`, `staging-faults`,
+  `staging-observability`, `release-qualification`) do not exist in this
+  repository, so staging parity, the 1000-event load, the soak run and the
+  staging fault run are **not run**, not "passed".
+- One real, billed model call was made (budget 3). The rehearsal does not
+  establish model quality or accuracy.
+- The containers were built from the same tree content as this SHA (the
+  squash merge has an empty diff against the qualified branch head) rather
+  than rebuilt after the merge; `compose-images.json` records the image ids.
+- Detection aggregates repeated events into one finding (observed live), so
+  lifecycle evidence must come from a fresh tenant; the rehearsal used one.
+- The rehearsal report's `report_path` names the generating machine's path;
+  the artifact is committed under the evidence root above.
+- **Independent human review (H7) is NOT SATISFIED.** This record was produced
+  by the agent; it is the input to that review, not the review.
 
 ## Definition of release qualified
 
